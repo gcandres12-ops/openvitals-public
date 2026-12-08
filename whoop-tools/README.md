@@ -3,13 +3,15 @@
 Your own local WHOOP data system. No cloud, no subscription dependency for the raw
 signals; everything lives in `whoop.db` on your Mac.
 
-**Two data sources → one SQLite DB → localhost dashboard**
+**Four data sources → one SQLite DB → localhost dashboard**
 
 1. **Strap over BLE** (reverse-engineered WHOOP 4.0 protocol) — live HR + RR (HRV),
-   and a lossless capture of the historical drain. The laptop is the strap's host:
-   `daemon.py` connects whenever the strap is nearby. Files: `whoop.py`, `daemon.py`.
+   and a lossless capture of the historical drain. Files: `whoop.py`, `daemon.py`.
 2. **Official WHOOP API v2 (OAuth)** — Recovery, HRV, resting HR, SpO₂, skin temp,
-   Sleep stages, Strain, workouts, as an archive. File: `whoop_api.py`.
+   Sleep stages, Strain, workouts. File: `whoop_api.py`.
+3. **Strava (OAuth)** — workout sessions including swim distance and heart-rate zones
+   (premium). Useful when you don't wear the WHOOP during training. File: `strava_sync.py`.
+4. **Manual entry** — add swim or gym sessions from the dashboard (localhost only).
 
 From the strap's data it also computes sleep, Strain, Sleep and Recovery estimates, breathing
 rate, energy, stress and health alerts (sections below).
@@ -18,13 +20,32 @@ rate, energy, stress and health alerts (sections below).
 
 ```bash
 cd whoop-tools
-# 1. Create your WHOOP developer app at https://developer.whoop.com
-#    Redirect URI MUST be exactly: http://localhost:8765/callback
-#    Scopes: recovery, cycles, sleep, workout, profile, body measurement, offline
-cp .env.example .env            # then paste your Client ID + Secret into .env
-.venv/bin/python whoop_api.py login     # opens browser once, stores refresh token
-.venv/bin/python whoop_api.py sync      # pulls your history into whoop.db
+cp .env.example .env            # then paste your credentials into .env
 ```
+
+### WHOOP API
+1. Create a developer app at https://developer.whoop.com  
+   Redirect URI MUST be exactly: `http://localhost:8765/callback`  
+   Scopes: recovery, cycles, sleep, workout, profile, body measurement, offline
+2. Paste `WHOOP_CLIENT_ID` and `WHOOP_CLIENT_SECRET` into `.env`
+
+```bash
+.venv/bin/python whoop_api.py login     # opens browser once, stores token
+.venv/bin/python whoop_api.py sync      # pulls history into whoop.db
+```
+
+### Strava (optional — for workouts when you don't wear the WHOOP)
+1. Create an API application at https://www.strava.com/settings/api  
+   Set **Authorization Callback Domain** to `localhost`  
+   Copy the **Client ID** and **Client Secret** into `.env` as `STRAVA_CLIENT_ID` / `STRAVA_CLIENT_SECRET`
+2. Connect and sync:
+
+```bash
+.venv/bin/python strava_sync.py login   # opens browser once, stores .strava_tokens.json
+.venv/bin/python strava_sync.py sync    # pulls activity history + HR zones into whoop.db
+```
+
+After the first sync, `collector.py` (and `daemon.py`) run Strava sync automatically on each cycle.
 
 ## Preview with synthetic demo data (no real biometrics)
 ```bash

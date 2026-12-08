@@ -618,20 +618,43 @@
   ];
   function renderZones(d) {
     const inR = inRange(d.workout.slice().reverse(), "start");
-    const ws = inR.filter((w) => w.zones);
     const host = $("#zones");
-    const tot = ZONES.map(([k]) => ws.reduce((s, w) => s + (w.zones[k] || 0), 0));
+
+    // Build 6-bucket totals (ms) from WHOOP zones or Strava workout_zones (seconds * 1000)
+    const ZONE_KEYS = ["zone_zero_milli","zone_one_milli","zone_two_milli","zone_three_milli","zone_four_milli","zone_five_milli"];
+    const tot = [0, 0, 0, 0, 0, 0];
+    let wsCount = 0;
+    for (const w of inR) {
+      let hadZones = false;
+      if (w.zones) {
+        ZONE_KEYS.forEach((k, i) => { tot[i] += w.zones[k] || 0; });
+        hadZones = true;
+      }
+      if (w.workout_zones) {
+        // Strava zones are 1-based Z1..Z5; map to indices 1..5 (skip index 0 / Z0)
+        for (const [z, v] of Object.entries(w.workout_zones)) {
+          const idx = parseInt(z, 10);
+          if (idx >= 1 && idx <= 5) tot[idx] += (v.seconds || 0) * 1000;
+        }
+        hadZones = true;
+      }
+      if (hadZones) wsCount++;
+    }
     const sum = tot.reduce((a, b) => a + b, 0);
+
     if (!sum) {
+      const noStrava = !d.strava_zones;
       const [t, h] = inR.length
-        ? ["No zone data", `${inR.length} workout${inR.length === 1 ? "" : "s"} in this range, none with heart rate zones.`]
+        ? noStrava
+          ? ["Connect Strava to use your zones", "Zones show time in each HR band across workouts."]
+          : ["No zone data", `${inR.length} workout${inR.length === 1 ? "" : "s"} in this range, none with heart rate zones.`]
         : ["No workouts in this range", "Try a longer time range."];
       host.innerHTML = `<div class="empty"><div><strong>${t}</strong>${h}</div></div>`;
       $("#hz-stat").textContent = "";
       return;
     }
     const max = Math.max(...tot);
-    $("#hz-stat").innerHTML = `<strong>${durMin(sum)}</strong> across ${ws.length} workout${ws.length === 1 ? "" : "s"}`;
+    $("#hz-stat").innerHTML = `<strong>${durMin(sum)}</strong> across ${wsCount} workout${wsCount === 1 ? "" : "s"}`;
     host.innerHTML = ZONES.map(([, name, pct], i) => `
       <div class="zone">
         <span class="zone__name">${name}<small>${pct}</small></span>
@@ -651,34 +674,146 @@
     const [c, path] = SPORT[key] || ["--text-3", '<path d="M13 3 5 13h6l-1 8 8-10h-6l1-8Z"/>'];
     return `<span class="activity__icon" style="--c:var(${c})" aria-hidden="true"><svg viewBox="0 0 24 24">${path}</svg></span>`;
   };
+  const SOURCE_LABEL = { whoop: "WHOOP", strava: "Strava", manual: "Manual", import: "Import" };
+  const SOURCE_CLS = { whoop: "src-whoop", strava: "src-strava", manual: "src-manual", import: "src-import" };
+
+  function swimPace(distance_m, dur_ms) {
+    if (!distance_m || !dur_ms) return null;
+    const per100 = (dur_ms / 1000) / (distance_m / 100);
+    const m = Math.floor(per100 / 60), s = Math.round(per100 % 60);
+    return `${m}:${String(s).padStart(2, "0")}/100m`;
+  }
+
+  function zoneBar(workout_zones) {
+    if (!workout_zones) return "";
+    const zones = [1, 2, 3, 4, 5];
+    const total = zones.reduce((s, z) => s + (workout_zones[z]?.seconds || 0), 0);
+    if (!total) return "";
+    return `<div class="zo-bar" title="Time in HR zones">` +
+      zones.map((z) => {
+        const s = workout_zones[z]?.seconds || 0;
+        const pct = (s / total * 100).toFixed(1);
+        return s ? `<span class="zo-seg zo-seg-${z}" style="width:${pct}%" title="Z${z}: ${durMin(s * 1000)}"></span>` : "";
+      }).join("") + `</div>`;
+  }
+
   function renderWorkouts(d) {
     const all = d.workout;
     const shown = woExpanded ? all : all.slice(0, 8);
     $("#wo-count").textContent = all.length ? `${all.length} recorded` : "";
     const body = $("#wo-body");
     if (!all.length) {
-      body.innerHTML = `<tr><td colspan="7"><div class="empty"><div><strong>No workouts yet</strong>Workouts logged in WHOOP show up here after a sync.</div></div></td></tr>`;
+      body.innerHTML = `<tr><td colspan="9"><div class="empty"><div><strong>No workouts yet</strong>Workouts from WHOOP or Strava appear here after a sync. Add a manual entry with the button above.</div></div></td></tr>`;
       return;
     }
     body.innerHTML = shown.map((w) => {
       const dur = w.end ? +day(w.end) - +day(w.start) : null;
       const name = titleCase(w.sport_name);
-      return `<tr>
+      const src = w.source || "whoop";
+      const srcLabel = SOURCE_LABEL[src] || src;
+      const srcCls = SOURCE_CLS[src] || "src-import";
+      const pace = (w.sport_name === "swimming" && w.distance_m && dur) ? swimPace(w.distance_m, dur) : null;
+      const distTxt = w.distance_m ? (w.distance_m >= 1000 ? fmt(w.distance_m / 1000, 1) + " km" : fmt(w.distance_m) + " m") : "—";
+      const isManual = w.id?.startsWith("manual:");
+      return `<tr data-id="${esc(w.id || "")}">
         <td><span>${dShort.format(+day(w.start))}</span> <span class="muted">${dTime.format(+day(w.start))}</span></td>
-        <td><span class="activity">${sportIcon((w.sport_name || "").toLowerCase())}${esc(name)}</span></td>
+        <td><span class="activity">${sportIcon((w.sport_name || "").toLowerCase())}${esc(name)}</span> <span class="src-badge ${srcCls}">${srcLabel}</span></td>
         <td class="num">${dur ? durMin(dur) : "—"}</td>
-        <td><span class="strainbar"><span class="strainbar__track" aria-hidden="true"><span class="strainbar__fill" style="width:${((w.strain || 0) / 21) * 100}%"></span></span><span class="strainbar__v">${fmt(w.strain, 1)}</span></span></td>
+        <td class="num">${distTxt}${pace ? `<br><span class="muted small">${pace}</span>` : ""}</td>
+        <td>${zoneBar(w.workout_zones)}</td>
         <td class="num">${fmt(w.avg_hr)} <span class="muted">bpm</span></td>
-        <td class="num">${fmt(w.max_hr)} <span class="muted">bpm</span></td>
         <td class="num">${w.kilojoule ? fmt(w.kilojoule / 4.184) : "—"} <span class="muted">kcal</span></td>
+        <td>${isManual ? `<button class="wo-edit btn-sm" data-id="${esc(w.id)}" aria-label="Edit">✎</button> <button class="wo-del btn-sm btn-danger" data-id="${esc(w.id)}" aria-label="Delete">✕</button>` : ""}</td>
       </tr>`;
     }).join("");
     const more = $("#wo-more");
     more.hidden = all.length <= 8;
     more.textContent = woExpanded ? "Show fewer" : `Show all ${all.length} workouts`;
     more.setAttribute("aria-expanded", String(woExpanded));
+
+    // wire edit/delete buttons
+    body.querySelectorAll(".wo-del").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const id = btn.dataset.id;
+        if (!confirm("Delete this workout?")) return;
+        const r = await fetch(`/api/workout/${encodeURIComponent(id)}`, { method: "DELETE", headers: { "X-Vitals": "1" } });
+        if (r.ok) { await refreshData(); }
+        else { alert((await r.json()).error || "Delete failed"); }
+      });
+    });
+    body.querySelectorAll(".wo-edit").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.id;
+        const w = all.find((x) => x.id === id);
+        if (w) openWorkoutForm(w);
+      });
+    });
   }
   $("#wo-more").addEventListener("click", () => { woExpanded = !woExpanded; renderWorkouts(V()); });
+
+  /* ─── Manual workout entry form ─── */
+  let _editingId = null;
+  function openWorkoutForm(prefill = null) {
+    _editingId = prefill?.id || null;
+    const dlg = $("#wo-dialog");
+    if (!dlg) return;
+    const f = $("#wo-form");
+    if (prefill) {
+      const start = day(prefill.start);
+      const pad2 = (n) => String(n).padStart(2, "0");
+      f.querySelector("[name=date]").value = `${start.getFullYear()}-${pad2(start.getMonth()+1)}-${pad2(start.getDate())}`;
+      f.querySelector("[name=start_time]").value = `${pad2(start.getHours())}:${pad2(start.getMinutes())}`;
+      const dur = prefill.end ? Math.round((+day(prefill.end) - +start) / 1000) : 0;
+      const dh = Math.floor(dur / 3600), dm = Math.floor((dur % 3600) / 60);
+      f.querySelector("[name=duration]").value = `${dh}:${pad2(dm)}`;
+      f.querySelector("[name=sport]").value = prefill.sport_name === "swimming" ? "swim" : "gym";
+      f.querySelector("[name=distance_km]").value = prefill.distance_m ? (prefill.distance_m / 1000).toFixed(2) : "";
+      f.querySelector("[name=avg_hr]").value = prefill.avg_hr || "";
+      f.querySelector("[name=notes]").value = prefill.notes || "";
+    } else {
+      f.reset();
+      const today = new Date();
+      const pad2 = (n) => String(n).padStart(2, "0");
+      f.querySelector("[name=date]").value = `${today.getFullYear()}-${pad2(today.getMonth()+1)}-${pad2(today.getDate())}`;
+    }
+    _updateDistanceVisibility();
+    dlg.showModal?.() || (dlg.hidden = false);
+    $("#wo-form-err").textContent = "";
+    $("#wo-form-warn").textContent = "";
+    $("#wo-dialog-title").textContent = _editingId ? "Edit workout" : "Add workout";
+  }
+  function _updateDistanceVisibility() {
+    const sport = $("#wo-form")?.querySelector("[name=sport]")?.value || "";
+    const row = $("#wo-dist-row");
+    if (row) row.hidden = sport !== "swim";
+  }
+  document.addEventListener("DOMContentLoaded", () => {
+    const form = $("#wo-form");
+    if (!form) return;
+    form.querySelector("[name=sport]")?.addEventListener("change", _updateDistanceVisibility);
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fd = new FormData(form);
+      const body = Object.fromEntries(fd.entries());
+      const url = _editingId ? `/api/workout/${encodeURIComponent(_editingId)}` : "/api/workout";
+      const method = _editingId ? "PUT" : "POST";
+      const r = await fetch(url, {
+        method, headers: { "Content-Type": "application/json", "X-Vitals": "1" },
+        body: JSON.stringify(body),
+      });
+      const j = await r.json();
+      if (!r.ok) { $("#wo-form-err").textContent = j.error || "Save failed"; return; }
+      if (j.warning) $("#wo-form-warn").textContent = j.warning;
+      const dlg = $("#wo-dialog");
+      dlg.close?.() || (dlg.hidden = true);
+      await refreshData();
+    });
+    $("#wo-cancel").addEventListener("click", () => {
+      const dlg = $("#wo-dialog");
+      dlg.close?.() || (dlg.hidden = true);
+    });
+    $("#wo-add-btn")?.addEventListener("click", () => openWorkoutForm());
+  });
 
   /* ───────── Device ───────── */
   const TAG = { SUPERVISOR: "#f4b740", BLE: "#6cb8ff", SENSOR: "#3df5b0", STORAGE: "#a08fff", HR: "#ff7a90" };
@@ -1261,6 +1396,8 @@
       b.title = DATA.demo ? "Disabled on the demo database" : "Drain the strap, stream live HR, pull any new WHOOP scores";
     });
   }
+
+  const refreshData = () => load();
 
   async function load() {
     const main = $("#main"), err = $("#load-error");

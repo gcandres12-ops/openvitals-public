@@ -4,7 +4,8 @@
 The front end lives in static/ (index.html, app.css, app.js, vendored Chart.js) and
 works fully offline. This file only serves it plus two JSON endpoints.
 """
-import json, time, os, sys, subprocess, threading
+import json, time, os, sys, subprocess, threading, uuid
+import datetime as dt
 from flask import Flask, jsonify, request, send_from_directory
 import alerts, db, learn, metrics, scores, sleep, stress
 
@@ -43,13 +44,30 @@ def _clean(s):
 def summary():
     c = db.connect()
     try:
-        workouts = rows(c, "SELECT start,end,sport_name,strain,avg_hr,max_hr,kilojoule,distance_m,zone_raw "
+        workouts = rows(c, "SELECT id,start,end,sport_name,strain,avg_hr,max_hr,kilojoule,"
+                           "distance_m,zone_raw,source,suffer_score,notes "
                            "FROM api_workout ORDER BY start DESC LIMIT ?", HISTORY)
+        # attach WHOOP-format zones and Strava per-workout zone seconds
+        wz_rows = c.execute("SELECT workout_id, zone, seconds, method FROM workout_zones").fetchall()
+        wz_map = {}
+        for wz in wz_rows:
+            wid = wz["workout_id"]
+            wz_map.setdefault(wid, {})[wz["zone"]] = {"seconds": wz["seconds"], "method": wz["method"]}
+        # latest Strava HR zone thresholds for the UI
+        zr = c.execute("SELECT raw FROM zones WHERE source='strava' ORDER BY fetched_at DESC LIMIT 1").fetchone()
+        strava_zones = None
+        if zr:
+            try:
+                raw_z = json.loads(zr[0])
+                strava_zones = raw_z.get("heart_rate", {}).get("zones", [])
+            except (ValueError, TypeError):
+                pass
         for w in workouts:
             try:
                 w["zones"] = json.loads(w.pop("zone_raw") or "null")
             except ValueError:
                 w["zones"] = None
+            w["workout_zones"] = wz_map.get(w["id"])
         profile = {r["key"]: r["value"] for r in c.execute("SELECT key,value FROM api_profile")}
         # Newest first by arrival, not by rtc: rtc is the firmware's tick counter and restarts
         # when the strap reboots, so after a reboot the newest lines carry the smallest numbers.
@@ -94,6 +112,7 @@ def summary():
             "cycle": rows(c, "SELECT start,end,strain,avg_hr,max_hr,kilojoule FROM api_cycle "
                              "WHERE strain IS NOT NULL ORDER BY start DESC LIMIT ?", HISTORY),
             "workout": workouts,
+            "strava_zones": strava_zones,
             # strap estimates of the same scores (scores.py), only the ones that passed their checks
             "estimates": scores.for_app(c),
             # stress monitor (stress.py): today's 5-minute series, the reading now, the baseline used
@@ -203,6 +222,182 @@ def feel():
     try:
         learn.record_feel(c, word)
         return jsonify({"feel": word, "thresholds": learn.thresholds(c)})
+    finally:
+        c.close()
+
+
+def _parse_workout_body(body):
+    """Validate and parse a manual workout POST/PUT body. Returns (row dict, error str)."""
+    if not isinstance(body, dict):
+        return None, "request body must be a JSON object"
+    sport_raw = (body.get("sport") or "").strip().lower()
+    if sport_raw not in ("swim", "swimming", "gym", "strength"):
+        return None, "sport must be 'swim' or 'gym'"
+    sport_name = "swimming" if sport_raw in ("swim", "swimming") else "strength"
+
+    date_s = (body.get("date") or "").strip()
+    time_s = (body.get("start_time") or "").strip()
+    if not date_s:
+        return None, "date is required (YYYY-MM-DD)"
+    try:
+        date_obj = dt.date.fromisoformat(date_s)
+    except ValueError:
+        return None, f"invalid date: {date_s!r}"
+    if date_obj > dt.date.today():
+        return None, "date cannot be in the future"
+
+    if not time_s:
+        return None, "start_time is required (HH:MM)"
+    try:
+        time_obj = dt.time.fromisoformat(time_s)
+    except ValueError:
+        return None, f"invalid start_time: {time_s!r}"
+
+    start = dt.datetime.combine(date_obj, time_obj, tzinfo=dt.timezone.utc)
+
+    dur_s = (body.get("duration") or "").strip()
+    if not dur_s:
+        return None, "duration is required (H:MM)"
+    try:
+        parts = dur_s.split(":")
+        if len(parts) == 2:
+            dur_secs = int(parts[0]) * 3600 + int(parts[1]) * 60
+        elif len(parts) == 3:
+            dur_secs = int(parts[0]) * 3600 + int(parts[1]) * 60 + int(parts[2])
+        else:
+            raise ValueError("bad format")
+        if dur_secs <= 0:
+            raise ValueError("zero duration")
+    except (ValueError, IndexError):
+        return None, f"invalid duration: {dur_s!r} — use H:MM"
+
+    end = start + dt.timedelta(seconds=dur_secs)
+
+    distance_m = None
+    if sport_name == "swimming":
+        dist_raw = body.get("distance_km")
+        if dist_raw is None or str(dist_raw).strip() == "":
+            return None, "distance_km is required for swim"
+        try:
+            dist_km = float(dist_raw)
+            if dist_km <= 0:
+                raise ValueError("non-positive")
+            distance_m = dist_km * 1000
+        except (ValueError, TypeError):
+            return None, f"invalid distance_km: {dist_raw!r}"
+
+    avg_hr = None
+    if body.get("avg_hr") not in (None, ""):
+        try:
+            avg_hr = float(body["avg_hr"])
+            if avg_hr <= 0:
+                raise ValueError("non-positive")
+        except (ValueError, TypeError):
+            return None, f"invalid avg_hr: {body['avg_hr']!r}"
+
+    notes = (body.get("notes") or "").strip()[:500]
+
+    row = {
+        "start": start.strftime("%Y-%m-%dT%H:%M:%S.000Z"),
+        "end": end.strftime("%Y-%m-%dT%H:%M:%S.000Z"),
+        "sport_name": sport_name,
+        "score_state": "SCORED",
+        "strain": None,
+        "avg_hr": avg_hr,
+        "max_hr": None,
+        "kilojoule": None,
+        "distance_m": distance_m,
+        "zone_raw": json.dumps({}),
+        "source": "manual",
+        "suffer_score": None,
+        "raw": json.dumps(body),
+        "notes": notes or None,
+    }
+    return row, None
+
+
+def _check_swim_overlap(c, start, end, exclude_id=None):
+    """Return a warning string if a Strava swim overlaps with start..end, else None."""
+    q = ("SELECT id, start, end FROM api_workout WHERE sport_name='swimming' "
+         "AND source='strava' AND start < ? AND end > ?")
+    args = [end, start]
+    if exclude_id:
+        q += " AND id != ?"
+        args.append(exclude_id)
+    r = c.execute(q, args).fetchone()
+    if r:
+        return f"Strava swim at {r['start']} overlaps this entry"
+    return None
+
+
+@app.route("/api/workout", methods=["POST"])
+def add_workout():
+    """Add a manual workout entry."""
+    if request.headers.get("X-Vitals") != "1":
+        return jsonify({"error": "missing header"}), 403
+    if DEMO:
+        return jsonify({"error": "Demo database: manual entry is disabled."}), 409
+    body = request.get_json(silent=True)
+    row, err = _parse_workout_body(body)
+    if err:
+        return jsonify({"error": err}), 400
+    row["id"] = f"manual:{uuid.uuid4()}"
+    c = db.connect()
+    try:
+        warn = None
+        if row["sport_name"] == "swimming":
+            warn = _check_swim_overlap(c, row["start"], row["end"])
+        db.upsert(c, "api_workout", row)
+        c.commit()
+        return jsonify({"id": row["id"], "warning": warn}), 201
+    finally:
+        c.close()
+
+
+@app.route("/api/workout/<path:workout_id>", methods=["PUT"])
+def edit_workout(workout_id):
+    """Edit a manual workout entry."""
+    if request.headers.get("X-Vitals") != "1":
+        return jsonify({"error": "missing header"}), 403
+    if DEMO:
+        return jsonify({"error": "Demo database: editing is disabled."}), 409
+    if not workout_id.startswith("manual:"):
+        return jsonify({"error": "Only manual entries can be edited."}), 403
+    body = request.get_json(silent=True)
+    row, err = _parse_workout_body(body)
+    if err:
+        return jsonify({"error": err}), 400
+    row["id"] = workout_id
+    c = db.connect()
+    try:
+        existing = c.execute("SELECT id FROM api_workout WHERE id=?", (workout_id,)).fetchone()
+        if not existing:
+            return jsonify({"error": "not found"}), 404
+        warn = None
+        if row["sport_name"] == "swimming":
+            warn = _check_swim_overlap(c, row["start"], row["end"], exclude_id=workout_id)
+        db.upsert(c, "api_workout", row)
+        c.commit()
+        return jsonify({"id": workout_id, "warning": warn})
+    finally:
+        c.close()
+
+
+@app.route("/api/workout/<path:workout_id>", methods=["DELETE"])
+def delete_workout(workout_id):
+    """Delete a manual workout entry."""
+    if request.headers.get("X-Vitals") != "1":
+        return jsonify({"error": "missing header"}), 403
+    if DEMO:
+        return jsonify({"error": "Demo database: deletion is disabled."}), 409
+    if not workout_id.startswith("manual:"):
+        return jsonify({"error": "Only manual entries can be deleted."}), 403
+    c = db.connect()
+    try:
+        c.execute("DELETE FROM api_workout WHERE id=?", (workout_id,))
+        c.execute("DELETE FROM workout_zones WHERE workout_id=?", (workout_id,))
+        c.commit()
+        return jsonify({"deleted": workout_id})
     finally:
         c.close()
 

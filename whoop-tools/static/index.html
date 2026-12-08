@@ -469,6 +469,7 @@
             <header class="card__head card__head--pad">
               <h3 id="wo-h" class="card__title">Workouts</h3>
               <span class="card__hint" id="wo-count"></span>
+              <button class="btn btn--ghost btn-sm" type="button" id="wo-add-btn" style="margin-left:auto">+ Add workout</button>
             </header>
             <div class="table-wrap" tabindex="0" role="region" aria-labelledby="wo-h">
               <table class="table">
@@ -477,10 +478,11 @@
                     <th scope="col">Date</th>
                     <th scope="col">Activity</th>
                     <th scope="col" class="num">Duration</th>
-                    <th scope="col">Strain</th>
+                    <th scope="col">Distance</th>
+                    <th scope="col">Zones</th>
                     <th scope="col" class="num">Avg HR</th>
-                    <th scope="col" class="num">Max HR</th>
                     <th scope="col" class="num">Energy</th>
+                    <th scope="col"></th>
                   </tr>
                 </thead>
                 <tbody id="wo-body"></tbody>
@@ -488,6 +490,43 @@
             </div>
             <div class="card__foot"><button class="btn btn--ghost" type="button" id="wo-more" hidden>Show all workouts</button></div>
           </article>
+
+          <!-- Manual workout entry dialog -->
+          <dialog id="wo-dialog" aria-labelledby="wo-dialog-title">
+            <form id="wo-form" method="dialog">
+              <h3 id="wo-dialog-title" class="card__title" style="margin-bottom:1rem">Add workout</h3>
+              <div class="form-row">
+                <label>Sport
+                  <select name="sport" required>
+                    <option value="swim">Swim</option>
+                    <option value="gym">Gym / Strength</option>
+                  </select>
+                </label>
+              </div>
+              <div class="form-row">
+                <label>Date <input name="date" type="date" required></label>
+                <label>Start time <input name="start_time" type="time" required></label>
+              </div>
+              <div class="form-row">
+                <label>Duration (H:MM) <input name="duration" type="text" placeholder="1:00" required pattern="\d+:\d{2}(:\d{2})?"></label>
+              </div>
+              <div class="form-row" id="wo-dist-row">
+                <label>Distance (km) <input name="distance_km" type="number" step="0.01" min="0.01" placeholder="1.5"></label>
+              </div>
+              <div class="form-row">
+                <label>Avg HR (optional) <input name="avg_hr" type="number" step="1" min="30" max="250" placeholder="—"></label>
+              </div>
+              <div class="form-row">
+                <label>Notes <input name="notes" type="text" maxlength="500" placeholder="optional"></label>
+              </div>
+              <p id="wo-form-err" class="form-err" role="alert"></p>
+              <p id="wo-form-warn" class="form-warn" role="status"></p>
+              <div class="form-actions">
+                <button type="submit" class="btn btn--primary">Save</button>
+                <button type="button" id="wo-cancel" class="btn btn--ghost">Cancel</button>
+              </div>
+            </form>
+          </dialog>
         </div>
       </section>
 

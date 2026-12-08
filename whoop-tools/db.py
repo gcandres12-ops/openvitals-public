@@ -20,7 +20,22 @@ CREATE TABLE IF NOT EXISTS api_cycle (
 CREATE TABLE IF NOT EXISTS api_workout (
   id TEXT PRIMARY KEY, start TEXT, end TEXT, sport_name TEXT, score_state TEXT,
   strain REAL, avg_hr REAL, max_hr REAL, kilojoule REAL, distance_m REAL,
-  zone_raw TEXT, raw TEXT);
+  zone_raw TEXT, raw TEXT, source TEXT, suffer_score REAL, notes TEXT);
+
+-- Fetched HR zones (Strava premium or manual). One row per fetch.
+CREATE TABLE IF NOT EXISTS zones (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  fetched_at TEXT NOT NULL,
+  source TEXT NOT NULL,
+  raw TEXT NOT NULL);
+
+-- Per-workout seconds in each HR zone (Z1-Z5), from API or computed from streams.
+CREATE TABLE IF NOT EXISTS workout_zones (
+  workout_id TEXT NOT NULL,
+  zone INTEGER NOT NULL,
+  seconds INTEGER NOT NULL,
+  method TEXT,
+  PRIMARY KEY (workout_id, zone));
 CREATE TABLE IF NOT EXISTS api_profile (key TEXT PRIMARY KEY, value TEXT);
 
 CREATE TABLE IF NOT EXISTS ble_hr (
@@ -67,7 +82,9 @@ CREATE TABLE IF NOT EXISTS strap_cmd (id INTEGER PRIMARY KEY, ts REAL, kind TEXT
 # Columns added after a table first shipped: (table, column, type). Added on connect if missing.
 ADDED = [("daily_night", col, typ) for col, typ in (
     ("load_s", "REAL"), ("peak", "INTEGER"), ("recorded_s", "REAL"), ("score", "REAL"),
-    ("call", "TEXT"), ("feel", "INTEGER"), ("feel_ts", "REAL"), ("n_rr", "INTEGER"))]
+    ("call", "TEXT"), ("feel", "INTEGER"), ("feel_ts", "REAL"), ("n_rr", "INTEGER"))] + [
+    ("api_workout", col, typ) for col, typ in (
+        ("source", "TEXT"), ("suffer_score", "REAL"), ("notes", "TEXT"))]
 
 def add_columns(c, added):
     """ALTER TABLE for each (table, column, type) the database doesn't have yet."""
@@ -151,7 +168,8 @@ def upsert(c, table, row: dict):
     cols = ",".join(row); ph = ",".join("?" * len(row))
     sets = ",".join(f"{k}=excluded.{k}" for k in row)
     pk = {"api_sleep":"id","api_recovery":"cycle_id","api_cycle":"id",
-          "api_workout":"id","ble_hr":"ts","api_profile":"key"}.get(table, "id")
+          "api_workout":"id","ble_hr":"ts","api_profile":"key",
+          "workout_zones":"(workout_id,zone)"}.get(table, "id")
     c.execute(f"INSERT INTO {table}({cols}) VALUES({ph}) "
               f"ON CONFLICT({pk}) DO UPDATE SET {sets}", list(row.values()))
 

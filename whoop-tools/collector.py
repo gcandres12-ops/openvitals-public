@@ -107,6 +107,20 @@ def run_api():
         print("WHOOP API: not logged in here, so no sync. Run: python whoop_api.py login")
     return True
 
+
+def run_strava():
+    """Incremental Strava sync; never raises so a Strava failure can't break strap collection."""
+    strava_tokens = os.path.join(HERE, ".strava_tokens.json")
+    if not os.path.exists(strava_tokens):
+        return True
+    try:
+        import strava_sync
+        strava_sync.sync()
+    except Exception as ex:
+        print("Strava sync error:", ex)
+        return False
+    return True
+
 def run_decode(quiet=False):
     # decode captured raw frames into structured tables (battery SOC, device logs, samples)
     try:
@@ -256,6 +270,7 @@ async def collect_once(live_secs=20, do_api=True):
 
     if do_api:
         run_api()
+        run_strava()
     run_decode()
     run_backup()
     run_cloud()

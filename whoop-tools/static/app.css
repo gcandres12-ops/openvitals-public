@@ -903,3 +903,39 @@ body[data-view="heart"] { overflow: hidden; }
 }
 .alarm__check { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8125rem; color: var(--text-2); }
 .alarm input:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+
+/* ───────── Workout source badges ───────── */
+.src-badge { display: inline-block; font-size: 0.65rem; font-weight: 600; letter-spacing: 0.04em;
+  padding: 1px 5px; border-radius: 3px; vertical-align: middle; text-transform: uppercase; }
+.src-whoop  { background: color-mix(in srgb, #3df5b0 18%, transparent); color: #3df5b0; }
+.src-strava { background: color-mix(in srgb, #fc5200 18%, transparent); color: #fc5200; }
+.src-manual { background: color-mix(in srgb, #a08fff 18%, transparent); color: #a08fff; }
+.src-import { background: color-mix(in srgb, #6cb8ff 18%, transparent); color: #6cb8ff; }
+
+/* ───────── Per-workout HR zone bar ───────── */
+.zo-bar { display: flex; height: 6px; border-radius: 3px; overflow: hidden; min-width: 60px; gap: 1px; }
+.zo-seg { height: 100%; border-radius: 1px; }
+.zo-seg-1 { background: var(--zone-0, #6cb8ff); }
+.zo-seg-2 { background: var(--zone-1, #3df5b0); }
+.zo-seg-3 { background: var(--zone-2, #f4b740); }
+.zo-seg-4 { background: var(--zone-3, #ff8c5a); }
+.zo-seg-5 { background: var(--zone-4, #ff4f7b); }
+
+/* ───────── Manual entry form & dialog ───────── */
+dialog#wo-dialog { background: var(--surface); color: var(--text); border: 1px solid var(--border-strong);
+  border-radius: var(--radius); padding: 24px; max-width: 420px; width: 100%; }
+dialog::backdrop { background: rgba(0,0,0,0.6); }
+.form-row { display: flex; gap: 12px; margin-bottom: 12px; }
+.form-row label { display: flex; flex-direction: column; gap: 4px; font-size: 0.8125rem;
+  font-weight: 500; color: var(--text-2); flex: 1; }
+.form-row input, .form-row select { height: 36px; padding: 0 10px; border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong); background: var(--surface-2, var(--surface)); color: var(--text);
+  font: inherit; font-size: 0.875rem; }
+.form-row select { padding: 0 6px; }
+.form-row input:focus-visible, .form-row select:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.form-err  { font-size: 0.8rem; color: var(--low, #ff4f7b); min-height: 1.2em; }
+.form-warn { font-size: 0.8rem; color: var(--fair, #f4b740); min-height: 1.2em; }
+.form-actions { display: flex; gap: 10px; margin-top: 16px; }
+.btn-sm { font-size: 0.75rem; padding: 2px 8px; height: 26px; }
+.btn-danger { color: var(--low, #ff4f7b); border-color: var(--low, #ff4f7b); }
+.small { font-size: 0.75rem; }

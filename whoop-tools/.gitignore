@@ -12,6 +12,8 @@ __pycache__/
 .backup_key
 backups/
 .tokens.json.*
+.strava_tokens.json
+.strava_tokens.json.*
 d1_batches/
 history_*.json
 data/
