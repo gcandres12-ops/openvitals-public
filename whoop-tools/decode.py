@@ -299,6 +299,10 @@ def _run(c, full, quiet, force):
             _section(c, "strap_backfill", lambda: backfill_strap(c, last))
         carry = db.get_state(c, "decode_carry", "")
         hold = _fromhex(db.get_state(c, "decode_hold", "")) or b""
+        redo = db.get_state(c, "decode_history_redo")
+        if redo:
+            if _section(c, "history_redo", lambda: redo_history(c, int(redo), last)) is not None:
+                c.execute("DELETE FROM sync_state WHERE key = 'decode_history_redo'")
     fetched = c.execute("SELECT rowid, ts, hex FROM ble_raw WHERE rowid > ? ORDER BY rowid", (last,)).fetchall()
     if not fetched:
         c.commit()
@@ -384,11 +388,18 @@ def _run(c, full, quiet, force):
 
     def history():
         n["history_hr_backfilled"] = backfill_history(c, rows)
+        return True
 
     # heart rate first: it is what everything downstream waits for
     for name, fn in (("history", history), ("realtime", realtime), ("console_logs", console_logs),
                      ("samples", samples)):
-        _section(c, name, fn)
+        if _section(c, name, fn) is None and name == "history":
+            # The watermark still moves (the other parts are done), so remember where these
+            # frames start: the next run reads their stored heart rate again. 10 Dec 2026 a
+            # "database is locked" here lost two hours of heart rate for good.
+            old = db.get_state(c, "decode_history_redo")
+            first = fetched[0]["rowid"]
+            _put(c, "decode_history_redo", min(first, int(old)) if old else first)
     _put(c, "decode_rowid", fetched[-1]["rowid"])
     _put(c, "decode_ts", fetched[-1]["ts"])
     _put(c, "decode_carry", carry)
@@ -400,6 +411,17 @@ def _run(c, full, quiet, force):
     # quick peek
     for r in c.execute("SELECT subsystem, COUNT(*) n FROM device_logs GROUP BY subsystem ORDER BY n DESC LIMIT 12"):
         print(f"  {r['subsystem']:20s} {r['n']}")
+
+
+def redo_history(c, from_rowid, upto_rowid):
+    """Fold stored history from raw frames from_rowid..upto_rowid into ble_hr again (after a
+    pass whose history part failed). Safe to repeat: seconds that have heart rate are skipped."""
+    rows = [b for b in (_fromhex(r["hex"]) for r in c.execute(
+        "SELECT hex FROM ble_raw WHERE rowid >= ? AND rowid <= ? AND ptype = ? ORDER BY rowid",
+        (from_rowid, upto_rowid, whoop.T_HISTORICAL))) if b]
+    n = backfill_history(c, rows)
+    print(f"decode: history read again from row {from_rowid}: {n} seconds of heart rate filled in")
+    return n
 
 
 def backfill_history(c, rows):
@@ -462,4 +484,20 @@ def backfill_history(c, rows):
 
 if __name__ == "__main__":
     import sys
-    run(full="--full" in sys.argv, force="--force" in sys.argv)
+    if "--rehistory" in sys.argv:
+        # read the stored history of the last N hours again, e.g. after a failed pass:
+        #   decode.py --rehistory 12
+        hours = float(sys.argv[sys.argv.index("--rehistory") + 1])
+        with open(LOCK, "w") as lk:
+            fcntl.flock(lk, fcntl.LOCK_EX)
+            c = db.connect()
+            try:
+                r = c.execute("SELECT MIN(rowid) m FROM ble_raw WHERE ts >= ?", (time.time() - hours * 3600,)).fetchone()
+                top = c.execute("SELECT MAX(rowid) m FROM ble_raw").fetchone()["m"]
+                if r["m"] is not None:
+                    redo_history(c, r["m"], top)
+                    c.commit()
+            finally:
+                c.close()
+    else:
+        run(full="--full" in sys.argv, force="--force" in sys.argv)

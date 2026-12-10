@@ -648,6 +648,29 @@ class DecodeTest(unittest.TestCase):
         decode.run(full=True, quiet=True)                    # rebuilding adds nothing twice
         self.assertEqual(c.execute("SELECT COUNT(*) n FROM ble_hr").fetchone()["n"], 6)
 
+    def test_a_failed_history_pass_is_read_again(self):
+        """10 Dec 2026: "database is locked" in the history part; the watermark moved on and two
+        hours of stored heart rate never reached ble_hr. The next run must read them again."""
+        c = db.connect()
+        for t in ("ble_raw", "ble_hr", "sync_state"):
+            c.execute(f"DELETE FROM {t}")
+        c.commit()
+        T = 1_795_060_000
+        self.load([self.history(T + s, 80) for s in range(3)], c)
+        real = decode.backfill_history
+        decode.backfill_history = lambda *a, **k: (_ for _ in ()).throw(RuntimeError("database is locked"))
+        try:
+            decode.run(quiet=True)
+        finally:
+            decode.backfill_history = real
+        self.assertEqual(c.execute("SELECT COUNT(*) n FROM ble_hr").fetchone()["n"], 0)
+        self.assertIsNotNone(db.get_state(c, "decode_history_redo"))
+        decode.run(quiet=True)                               # nothing new arrived: still retried
+        self.assertEqual([r["hr"] for r in c.execute("SELECT hr FROM ble_hr ORDER BY ts")], [80, 80, 80])
+        self.assertIsNone(db.get_state(c, "decode_history_redo"))
+        decode.run(quiet=True)                               # and not again
+        self.assertEqual(c.execute("SELECT COUNT(*) n FROM ble_hr").fetchone()["n"], 3)
+
     def test_a_repeated_log_line_does_not_stop_the_history(self):
         """Night of 18-19 Nov: the strap re-sent a log line after a reconnect, the insert hit the
         live DB's primary key, and every decode run after that failed before the heart rate."""
