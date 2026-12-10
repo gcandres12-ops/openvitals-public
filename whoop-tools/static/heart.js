@@ -40,9 +40,18 @@
   const heartLink = $('.nav a[data-view="heart"]');
   function route() {
     const h = location.hash;
-    const heart = !h || h === "#heart";
-    document.body.dataset.view = heart ? "heart" : "dash";
+    const heart = h === "#heart";
+    const home = !h || h === "#home";
+    document.body.dataset.view = heart ? "heart" : home ? "home" : "dash";
     heartLink?.toggleAttribute("aria-current", heart);
+    const homeLink = $('.nav a[data-view="home"]');
+    homeLink?.toggleAttribute("aria-current", home);
+    if (home) {
+      homeLink?.setAttribute("aria-current", "true");
+      document.querySelectorAll('.nav a:not([data-view])').forEach((a) => a.removeAttribute("aria-current"));
+      scrollTo(0, 0);
+      return;
+    }
     if (heart) {
       heartLink?.setAttribute("aria-current", "true");
       document.querySelectorAll('.nav a:not([data-view])').forEach((a) => a.removeAttribute("aria-current"));

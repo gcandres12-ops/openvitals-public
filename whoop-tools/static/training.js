@@ -77,8 +77,9 @@
   async function load() {
     try {
       const r = await fetch("/api/training", { cache: "no-store" });
-      if (r.ok) render(await r.json());
-    } catch { /* offline copy: the card stays as is */ }
+      if (r.ok) return render(await r.json());
+    } catch { /* fall through */ }
+    if (!data) $("#load-card").hidden = true;   // e.g. the Cloudflare copy, which has no /api/training
   }
 
   new MutationObserver(() => draw()).observe(root, { attributes: true, attributeFilter: ["data-theme"] });

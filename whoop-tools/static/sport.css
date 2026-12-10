@@ -12,56 +12,62 @@
 @font-face { font-family: "DM Mono"; font-style: normal; font-weight: 500; font-display: swap; src: url("/static/dm-mono-500.woff2") format("woff2"); }
 
 :root {
-  --g1: #08090b; --g2: #0f1214; --g3: #161b1e; --g4: #1f262a; --g5: #263036; --g6: #2f3a41;
-  --g7: #3e4b53; --g8: #56646c; --g9: #6b7a82; --g10: #7d8b93; --g11: #b7c2c8; --g12: #f2f6f7;
+  /* Palette: Graphite #222526, Mist Blue #CCDCEF, Coral Pink #FF6574 */
+  --graphite: #222526;
+  --mist: #ccdcef;
+  --coral: #ff6574;
 
-  --bg: var(--g1);
-  --surface: #0e1113;
-  --surface-2: #13171a;
-  --surface-3: #1b2125;
-  --border: #20282d;
-  --border-strong: #303b42;
-  --grid: rgb(255 255 255 / 0.055);
+  --g1: #141617; --g2: #1b1d1e; --g3: var(--graphite); --g4: #2b2f31; --g5: #33383a; --g6: #3d4346;
+  --g7: #4b5256; --g8: #5f676c; --g9: #737c82; --g10: #8a949b; --g11: var(--mist); --g12: #f5f8fc;
+
+  --bg: #141617;
+  --surface: var(--graphite);
+  --surface-2: #26292a;
+  --surface-3: #2f3335;
+  --border: #33383a;
+  --border-strong: #454c50;
+  --grid: rgb(204 220 239 / 0.07);
   --text: var(--g12);
-  --text-2: var(--g11);
-  --text-3: #8c9aa1;            /* 6.4:1 on --bg */
+  --text-2: var(--mist);
+  --text-3: #9aa6b3;            /* 5.9:1 on graphite */
 
-  --accent: #2fd5bf;
-  --accent-ink: #04201c;
-  --focus: var(--accent);
+  --accent: var(--coral);
+  --accent-ink: var(--graphite);
+  --focus: var(--mist);
 
-  --good: #36e07f;
-  --fair: #ffb020;
-  --low: #ff4d5e;
+  --good: #5fe3a1;
+  --fair: #ffc35a;
+  --low: var(--coral);
 
-  --m-hr-ui: #ff4d5e;
-  --m-hr-text: #ff8790;
+  --m-hr-ui: var(--coral);
+  --m-hr-text: #ff8f9a;
   --m-hr: var(--m-hr-ui);
-  --m-hrv: #4ea8ff;
-  --m-rhr: #ff8a5c;
-  --m-spo2: #4fd4ff;
-  --m-temp: #ffd23f;
-  --m-resp: #2fd5bf;
-  --m-strain: #ffb020;
-  --m-battery: #36e07f;
-  --m-run: #ff7438;
-  --m-ride: #4ea8ff;
+  --m-hrv: #8fb2e3;
+  --m-rhr: #ff9a8a;
+  --m-spo2: #9fd3f0;
+  --m-temp: #ffd27a;
+  --m-resp: #8fd8cf;
+  --m-strain: var(--mist);
+  --m-sleep: #8fb2e3;
+  --m-battery: #5fe3a1;
+  --m-run: var(--coral);
+  --m-ride: var(--mist);
 
-  --stage-deep: #2f6bff;
-  --stage-rem: #4fd4ff;
-  --stage-light: #a3cbff;
-  --stage-awake: #3e4b53;
+  --stage-deep: #5c86cf;
+  --stage-rem: #8fb2e3;
+  --stage-light: var(--mist);
+  --stage-awake: #4b5256;
 
-  --zone-0: #2f3a41;
-  --zone-1: #4ea8ff;
-  --zone-2: #2fd5bf;
-  --zone-3: #ffd23f;
-  --zone-4: #ff8a3d;
-  --zone-5: #ff4d5e;
+  --zone-0: #3d4346;
+  --zone-1: var(--mist);
+  --zone-2: #8fd8cf;
+  --zone-3: #ffd27a;
+  --zone-4: #ffa07a;
+  --zone-5: var(--coral);
 
-  --hv-ink: 242,246,247;
-  --hv-glow: 255,77,94;
-  --hv-lime: #ff4d5e;
+  --hv-ink: 204,220,239;
+  --hv-glow: 255,101,116;
+  --hv-lime: var(--coral);
 
   --radius: 16px;
   --radius-sm: 10px;
@@ -73,40 +79,44 @@
 }
 
 :root[data-theme="light"] {
-  --g1: #f4f6f6; --g2: #eef1f1; --g3: #e5e9ea; --g4: #dbe1e2; --g5: #d0d7d9; --g6: #c3ccce;
-  --g7: #aab5b8; --g8: #8d999d; --g9: #6f7c80; --g10: #647175; --g11: #46525a; --g12: #0d1417;
-  --bg: var(--g1);
+  --g1: #eef3f9; --g2: #e6edf6; --g3: #dde6f1; --g4: #d2dceb; --g5: #c6d2e3; --g6: #b8c6d9;
+  --g7: #a0afc3; --g8: #7f8d9f; --g9: #66717e; --g10: #5a6470; --g11: #3d4448; --g12: var(--graphite);
+  --bg: #eef3f9;                /* mist, lightened */
   --surface: #ffffff;
-  --surface-2: #f8fafa;
-  --surface-3: #e9eeef;
-  --border: #dde3e5;
-  --border-strong: #c6cfd2;
-  --grid: rgb(0 0 0 / 0.06);
-  --text-3: #5f6c71;            /* 5.2:1 on --bg */
-  --accent: #0d7480;
-  --accent-ink: #ffffff;
+  --surface-2: #f8fafd;
+  --surface-3: #e3ebf5;
+  --border: #d7e1ee;
+  --border-strong: #bccadc;
+  --grid: rgb(34 37 38 / 0.07);
+  --text: var(--graphite);
+  --text-2: #3d4448;
+  --text-3: #5b6572;            /* 5.6:1 on --bg */
+  --accent: var(--coral);
+  --accent-ink: var(--graphite);
+  --focus: #3b5d8f;
   --good: #1a8a4c;
-  --fair: #b26a00;
-  --low: #d42a3a;
-  --m-hr-ui: #e3384a;
-  --m-hr-text: #c42234;
-  --m-hrv: #1f6fe0;
-  --m-rhr: #d9541f;
-  --m-spo2: #0a86b0;
+  --fair: #a86400;
+  --low: #d23a4a;
+  --m-hr-ui: #f04f60;
+  --m-hr-text: #c42d3e;
+  --m-hrv: #3b6fc4;
+  --m-rhr: #d0542f;
+  --m-spo2: #1c7fb0;
   --m-temp: #a87400;
-  --m-resp: #0d7480;
-  --m-strain: #c27100;
+  --m-resp: #1b8a7d;
+  --m-strain: #4f6f99;
+  --m-sleep: #3b6fc4;
   --m-battery: #1a8a4c;
-  --m-run: #e0531f;
-  --m-ride: #1f6fe0;
-  --stage-deep: #1f4fd6;
-  --stage-rem: #0a86b0;
-  --stage-light: #8db8f5;
-  --stage-awake: #c6cfd2;
-  --zone-0: #dde3e5; --zone-1: #1f6fe0; --zone-2: #0d9488; --zone-3: #d9a400; --zone-4: #e0681f; --zone-5: #d42a3a;
-  --hv-ink: 13,20,23;
-  --hv-glow: 227,56,74;
-  --hv-lime: #e3384a;
+  --m-run: #f04f60;
+  --m-ride: #4f6f99;
+  --stage-deep: #2d55a8;
+  --stage-rem: #3b6fc4;
+  --stage-light: #9db7dc;
+  --stage-awake: #bccadc;
+  --zone-0: #d7e1ee; --zone-1: #4f6f99; --zone-2: #1b8a7d; --zone-3: #c99400; --zone-4: #d0682f; --zone-5: #d23a4a;
+  --hv-ink: 34,37,38;
+  --hv-glow: 240,79,96;
+  --hv-lime: #f04f60;
 }
 
 /* ───────── Type ───────── */
@@ -283,3 +293,126 @@ code, .log { font-family: var(--mono); }
   .btn, .resync, .icon-btn, .hv-btn { transition: none; }
   .btn:hover, .resync:hover, .icon-btn:hover, .hv-btn:hover { transform: none; }
 }
+
+/* ═════════════════════════════════════════════════════════════
+   Home: three dials, then health monitor, my day, my plan.
+   ═════════════════════════════════════════════════════════════ */
+body:not([data-view="home"]) .home { display: none; }
+body[data-view="home"] .topbar, body[data-view="home"] .page, body[data-view="home"] .footer,
+body[data-view="home"] .hv { display: none; }
+
+.home { max-width: var(--page-max); margin: 0 auto; padding: 32px 32px 64px; }
+.home__head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.home__title { font-family: var(--display); font-weight: 700; font-size: 2.25rem; line-height: 1.1; letter-spacing: -0.025em; margin-top: 4px; }
+.home__me { display: flex; align-items: center; gap: 10px; }
+.home__avatar { width: 36px; height: 36px; font-size: 0.875rem; background: var(--surface-3); color: var(--text); }
+.streak { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px 0 10px; border-radius: 999px;
+  background: color-mix(in srgb, var(--coral) 16%, var(--surface)); color: var(--text);
+  font-family: var(--display); font-weight: 700; font-size: 1rem; font-variant-numeric: tabular-nums; }
+.streak svg { width: 16px; height: 16px; fill: var(--coral); }
+
+/* Dials */
+.dials { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-top: 28px; }
+.dial {
+  --dc: var(--text-3);
+  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 28px 16px 24px;
+  border-radius: 24px; border: 1px solid var(--border); background: linear-gradient(180deg, var(--surface-2), var(--surface));
+  color: var(--text); text-decoration: none; text-align: center;
+  transition: transform 160ms var(--ease-out), border-color 160ms;
+}
+.dial[data-zone="sleep"] { --dc: var(--m-sleep); }
+.dial[data-zone="strain"] { --dc: var(--m-strain); }
+.dial[data-zone="good"] { --dc: var(--good); }
+.dial[data-zone="fair"] { --dc: var(--fair); }
+.dial[data-zone="low"] { --dc: var(--low); }
+.dial__ring { position: relative; width: min(200px, 100%); aspect-ratio: 1; display: grid; place-items: center; }
+.dial__ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.dial__track { fill: none; stroke: var(--surface-3); stroke-width: 9; }
+.dial__value { fill: none; stroke: var(--dc); stroke-width: 9; stroke-linecap: round; transition: stroke-dasharray 1000ms var(--ease-out); }
+.dial[data-pending] .dial__track { stroke-dasharray: 2 6; }
+.dial__num { position: relative; display: flex; align-items: baseline; font-family: var(--display); font-weight: 750;
+  font-size: clamp(2.5rem, 4.6vw, 3.75rem); letter-spacing: -0.04em; line-height: 1; font-variant-numeric: tabular-nums; }
+.dial__num small { font-size: 0.4em; color: var(--text-3); margin-left: 2px; letter-spacing: 0; }
+.dial__name { margin-top: 14px; font-family: var(--mono); font-weight: 500; font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dc); }
+.dial[data-zone="none"] .dial__name { color: var(--text-2); }
+.dial__sub { font-size: 0.8125rem; color: var(--text-3); max-width: 26ch; text-wrap: balance; }
+.home__fine { margin-top: 12px; font-size: 0.75rem; color: var(--text-3); text-align: center; }
+@media (prefers-reduced-motion: reduce) { .dial__value { transition: none; } .dial { transition: none; } }
+
+/* Cards under the dials */
+.home__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-top: 28px; }
+.home__card .card__head { align-items: center; }
+.home__more { font-size: 0.8125rem; font-weight: 600; color: var(--accent); text-decoration: none; background-image: linear-gradient(currentColor, currentColor);
+  background-size: 0 1px; background-repeat: no-repeat; background-position: 0 100%; transition: background-size 200ms var(--ease-out); padding-bottom: 1px; }
+:root[data-theme="light"] .home__more { color: #c42d3e; }
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 20px; margin: 0; }
+.tile { padding-top: 12px; border-top: 1px solid var(--border); min-width: 0; }
+.tile dt, .tile__label { font-family: var(--mono); font-weight: 500; font-size: 0.6875rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3); }
+.tile dd { margin: 6px 0 0; display: flex; align-items: baseline; gap: 5px; }
+.tile dd small { font-family: var(--mono); font-size: 0.6875rem; text-transform: uppercase; color: var(--text-3); }
+.tile__num { font-family: var(--display); font-weight: 750; font-size: 2rem; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.tile--hr[data-live] .tile__num { color: var(--m-hr-ui); }
+.tile__sub { margin-top: 4px; font-size: 0.8125rem; color: var(--text-3); }
+
+.myday { display: flex; flex-direction: column; gap: 16px; }
+.myday__big { font-family: var(--display); font-weight: 750; font-size: 2rem; letter-spacing: -0.03em; line-height: 1.05; margin-top: 6px; color: var(--m-sleep); }
+.acts { display: grid; gap: 0; border-top: 1px solid var(--border); }
+.act { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.act:last-child { border-bottom: 0; }
+.act__dot { width: 10px; height: 10px; border-radius: 50%; background: var(--text-3); }
+.act[data-sport="running"] .act__dot { background: var(--m-run); }
+.act[data-sport="cycling"] .act__dot { background: var(--m-ride); }
+.act__main { display: flex; flex-direction: column; min-width: 0; }
+.act__name { font-weight: 600; }
+.act__when { font-size: 0.75rem; color: var(--text-3); }
+.act__stat { font-family: var(--display); font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.act--empty { display: block; color: var(--text-3); font-size: 0.8125rem; }
+
+.plan__big { display: flex; align-items: center; gap: 12px; font-family: var(--display); font-weight: 750; font-size: 3rem; line-height: 1; letter-spacing: -0.04em; }
+.plan__big .status-chip { font-size: 0.6875rem; letter-spacing: 0.08em; }
+.plan__bar { position: relative; display: grid; grid-template-columns: 20fr 33.3fr 13.3fr 33.3fr; gap: 3px; height: 10px; margin-top: 24px; }
+.plan__zone { border-radius: 5px; }
+.plan__zone--easing { background: color-mix(in srgb, var(--fair) 45%, var(--surface-3)); }
+.plan__zone--steady { background: color-mix(in srgb, var(--good) 55%, var(--surface-3)); }
+.plan__zone--building { background: color-mix(in srgb, var(--fair) 70%, var(--surface-3)); }
+.plan__zone--spike { background: color-mix(in srgb, var(--low) 60%, var(--surface-3)); }
+.plan__bar i { position: absolute; top: 50%; width: 18px; height: 18px; border-radius: 50%; transform: translate(-50%, -50%);
+  background: var(--text); box-shadow: 0 0 0 3px var(--surface); }
+.plan__bar i[hidden] { display: none; }
+.plan__ends { position: relative; height: 16px; margin-top: 8px; font-family: var(--mono); font-size: 0.6875rem; color: var(--text-3); }
+.plan__ends span { position: absolute; transform: translateX(-50%); }
+.plan__ends span:nth-child(1) { left: 0; transform: none; }
+.plan__ends span:nth-child(2) { left: 20%; }
+.plan__ends span:nth-child(3) { left: 53.3%; }
+.plan__ends span:nth-child(4) { left: 66.7%; }
+.plan__ends span:nth-child(5) { right: 0; left: auto; transform: none; }
+
+@media (hover: hover) {
+  .dial:hover { transform: translateY(-2px); border-color: var(--border-strong); }
+  .home__more:hover { background-size: 100% 1px; }
+}
+@media (max-width: 1180px) {
+  .home__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .home__grid > :last-child { grid-column: 1 / -1; }
+}
+@media (max-width: 760px) {
+  .home { padding: 20px 20px calc(96px + env(safe-area-inset-bottom)); }
+  .home__title { font-size: 1.75rem; }
+  .dials { gap: 10px; margin-top: 20px; }
+  .dial { padding: 16px 6px 14px; border-radius: 18px; }
+  .dial__num { font-size: 1.75rem; }
+  .dial__name { margin-top: 8px; font-size: 0.625rem; letter-spacing: 0.08em; }
+  .dial__sub { font-size: 0.6875rem; }
+  .dial__track, .dial__value { stroke-width: 10; }
+  .home__grid { grid-template-columns: 1fr; gap: 14px; }
+  .tabbar { grid-template-columns: repeat(5, 1fr); align-items: center; }
+  .tabbar__add { justify-self: center; width: 48px; height: 48px; border-radius: 50%; border: 0; cursor: pointer;
+    display: grid; place-items: center; background: var(--accent); color: var(--accent-ink);
+    transition: transform 140ms var(--ease-out); -webkit-tap-highlight-color: transparent; }
+  .tabbar__add svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+  .tabbar__add:active { transform: scale(0.94); }
+  .tabbar a[data-tab="home"][aria-current] { color: var(--text); }
+}
+.tabbar__add { display: none; }
+@media (max-width: 760px) { .tabbar__add { display: grid; } }
+.dial[data-zone="none"] .dial__value { visibility: hidden; }

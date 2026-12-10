@@ -132,6 +132,16 @@ def summary():
         c.close()
 
 
+@app.route("/api/home")
+def home_screen():
+    import home
+    c = db.connect()
+    try:
+        return jsonify(home.summary(c))
+    finally:
+        c.close()
+
+
 @app.route("/api/training")
 def training_load():
     import readiness, training

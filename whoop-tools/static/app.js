@@ -984,7 +984,7 @@
   /* ───────── Nav highlight ───────── */
   const links = [...document.querySelectorAll(".nav a:not([data-view])")];
   const io = new IntersectionObserver((entries) => {
-    if (document.body.dataset.view === "heart") return;
+    if (document.body.dataset.view !== "dash") return;
     for (const e of entries) if (e.isIntersecting) {
       links.forEach((a) => a.toggleAttribute("aria-current", a.getAttribute("href") === `#${e.target.id}`));
       links.forEach((a) => a.hasAttribute("aria-current") && a.setAttribute("aria-current", "true"));
@@ -1068,7 +1068,7 @@
   }
   function syncTabs() {
     const view = document.body.dataset.view;
-    const tab = view === "heart" ? "heart" : location.hash === "#device" ? "device" : PERIOD === "archive" ? "archive" : "today";
+    const tab = view === "heart" ? "heart" : view === "home" ? "home" : location.hash === "#device" ? "device" : PERIOD === "archive" ? "archive" : "today";
     document.querySelectorAll("[data-tab]").forEach((a) => a.toggleAttribute("aria-current", a.dataset.tab === tab));
     document.querySelectorAll("[data-tab][aria-current]").forEach((a) => a.setAttribute("aria-current", "page"));
   }
@@ -1077,7 +1077,7 @@
   function routePeriod() {
     const h = location.hash;
     if (ARCHIVE_HASHES.includes(h)) setPeriod("archive");
-    else if (h === "#today" || h === "#device") setPeriod("today");
+    else if (!h || h === "#home" || h === "#today" || h === "#device") setPeriod("today");
   }
   addEventListener("hashchange", routePeriod);
   document.addEventListener("click", (e) => {
