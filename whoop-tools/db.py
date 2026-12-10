@@ -45,6 +45,9 @@ CREATE TABLE IF NOT EXISTS ble_hr (
 CREATE TABLE IF NOT EXISTS ext_hr (
   ts REAL NOT NULL, hr INTEGER NOT NULL, source TEXT NOT NULL, workout_id TEXT,
   PRIMARY KEY (source, ts));
+-- A Strava run's calories and climbing, from its detailed activity (the summary has neither).
+CREATE TABLE IF NOT EXISTS strava_detail (
+  workout_id TEXT PRIMARY KEY, calories REAL, elevation_m REAL, fetched_at REAL);
 CREATE TABLE IF NOT EXISTS ble_raw (
   ts REAL, channel TEXT, ptype INTEGER, hex TEXT);
 CREATE INDEX IF NOT EXISTS idx_ble_raw_ts ON ble_raw(ts);

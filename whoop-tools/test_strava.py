@@ -292,6 +292,48 @@ class TestHeartRateSync(unittest.TestCase):
         self.assertNotIn("/activities/77/zones", calls)
 
 
+    def test_stray_samples_and_pauses_are_not_zone_time(self):
+        zones = strava_sync._hr_zones_from_strava({"heart_rate": {"zones": [
+            {"min": 0, "max": 115}, {"min": 115, "max": 152}, {"min": 152, "max": 162},
+            {"min": 162, "max": 174}, {"min": 174, "max": -1}]}})
+        # a 600 s activity: a 300 s pause, and one sample stamped six days later
+        t, hr = strava_sync._clean_stream([0, 1, 2, 302, 303, 529178], [130, 130, 130, 130, 130, 130], 600)
+        self.assertEqual(t, [0, 1, 2, 302, 303])
+        self.assertEqual(sum(strava_sync._zones_from_samples(t, hr, zones).values()), 1 + 1 + 1 + 10 + 1)
+
+    def test_rezone_rebuilds_from_stored_heart_rate(self):
+        row = strava_sync._map_activity(_make_activity(id=5, elapsed=600))
+        db.upsert(self.c, "api_workout", row)
+        st = strava_sync._start_ts(row)
+        self.c.executemany("INSERT INTO ext_hr(ts,hr,source,workout_id) VALUES(?,?,?,?)",
+                           [(st + i, 130, "strava", "strava:5") for i in range(5)] + [(st + 529178, 130, "strava", "strava:5")])
+        self.c.execute("INSERT INTO zones(source, raw, fetched_at) VALUES('strava', ?, 1)", (json.dumps({"heart_rate": {"zones": [
+            {"min": 0, "max": 115}, {"min": 115, "max": 152}, {"min": 152, "max": 162},
+            {"min": 162, "max": 174}, {"min": 174, "max": -1}]}}),))
+        self.c.execute("INSERT INTO workout_zones(workout_id,zone,seconds,method) VALUES('strava:5',2,529182,'streams')")
+        self.c.commit()
+        strava_sync.rezone()
+        c = db.connect()
+        self.assertEqual(c.execute("SELECT COUNT(*) FROM ext_hr WHERE workout_id='strava:5'").fetchone()[0], 5)
+        self.assertEqual(c.execute("SELECT SUM(seconds) FROM workout_zones WHERE workout_id='strava:5'").fetchone()[0], 5)
+        c.close()
+
+    def test_run_details_save_calories_once(self):
+        db.upsert(self.c, "api_workout", strava_sync._map_activity(_make_activity(id=8, sport_type="Run")))
+        self.c.execute("DELETE FROM strava_detail")
+        self.c.commit()
+        calls = []
+        def fake_get(path, params=None, tries=5):
+            calls.append(path)
+            return {"calories": 512.0, "total_elevation_gain": 40.0, "best_efforts": [{"name": "1K"}]}
+        with patch.object(strava_sync, "get", side_effect=fake_get):
+            self.assertEqual(strava_sync.fetch_details(self.c), 1)
+            self.assertEqual(strava_sync.fetch_details(self.c), 0)          # already fetched
+        self.assertEqual(calls, ["/activities/8"])
+        self.assertEqual(tuple(self.c.execute("SELECT calories, elevation_m FROM strava_detail").fetchone()), (512.0, 40.0))
+        self.c.execute("DELETE FROM strava_detail"); self.c.commit()
+
+
 class TestDashboardWorkoutEndpoints(unittest.TestCase):
     def setUp(self):
         self._orig_db = db.DB_PATH

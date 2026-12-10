@@ -545,6 +545,10 @@ export default {
 
     if (path === "/api/summary") return json(await summary(env, url));
     if (path === "/api/live") return json(await live(env));
+    if (path === "/api/insights") {
+      const snap = await snapshot(env, "insights_json", false);
+      return json(snap, snap.error ? 503 : 200);
+    }
     if (path === "/api/home" || path === "/api/training") {
       const snap = await snapshot(env, path === "/api/home" ? "home_json" : "training_json", path === "/api/home");
       return json(snap, snap.error ? 404 : 200);

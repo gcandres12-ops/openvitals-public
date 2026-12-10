@@ -334,6 +334,12 @@ def main(fast=False, force=False):
                 {"load": training.summary(c), "readiness": readiness.evaluate(c)}, default=str)})
         except Exception as ex:
             print("home snapshot error:", ex)
+        try:
+            import insights
+            meta.append({"key": "insights_json", "value": json.dumps(insights.summary(c), default=str,
+                                                                     separators=(",", ":"))})
+        except Exception as ex:
+            print("insights snapshot error:", ex)
         pushed["meta"] = push_changed(c, d1, "meta", "meta", "key,value", meta, ["key"], force)
         c.commit()
         print("cloud sync complete:", ", ".join(f"{k} {v}" for k, v in pushed.items()), f"-> D1 {dbid[:8]}…")

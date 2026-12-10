@@ -513,3 +513,127 @@ td.num .muted { font-family: var(--mono); font-weight: 400; font-size: 0.75rem; 
 .learned__feel .btn[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
 .learned__list { color: var(--text-3); }
 .card--load .ring__cap { font-family: var(--mono); }
+
+/* ───────── Insights (insights.js): overview heatmap, workouts, analytics, profile ───────── */
+body:not([data-view="insights"]) .ins { display: none; }
+body[data-view="insights"] .topbar, body[data-view="insights"] .page, body[data-view="insights"] .footer,
+body[data-view="insights"] .hv, body[data-view="insights"] .home { display: none; }
+.ins { max-width: var(--page-max); margin: 0 auto; padding: 32px 32px 64px; }
+.ins__tabs { display: flex; gap: 4px; margin: 20px 0 24px; padding: 3px; border-radius: 12px; background: var(--surface); width: max-content; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.ins__tabs a { flex: none; min-height: 36px; padding: 0 16px; display: grid; place-items: center; border-radius: 9px; font-family: var(--mono); font-weight: 500; font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3); text-decoration: none; transition: color 150ms, background-color 150ms; }
+.ins__tabs a:hover { color: var(--text); }
+.ins__tabs a[aria-current] { background: var(--surface-3); color: var(--text); }
+.ins__tabs a:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.ins__msg { color: var(--text-3); padding: 40px 0; }
+.ins__panel { display: grid; gap: 20px; }
+.ins__panel[hidden] { display: none; }
+.ins__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.ins__card { min-width: 0; }
+.ins__card .card__head { align-items: center; }
+.ins__note, .ins__fine { font-family: var(--mono); font-size: 0.6875rem; color: var(--text-3); }
+.ins__fine { margin-top: 16px; }
+.ins__empty { color: var(--text-3); font-size: 0.875rem; padding: 24px 0; }
+.ins__controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.ins__seg label { font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.04em; }
+.ins__dates { display: inline-flex; gap: 12px; flex-wrap: wrap; }
+.ins__dates[hidden] { display: none; }
+.ins__dates label { display: inline-flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-3); }
+.ins__dates input { height: 34px; padding: 0 10px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-family: var(--mono); font-size: 0.8125rem; letter-spacing: 0; text-transform: none; color-scheme: dark; }
+:root[data-theme="light"] .ins__dates input { color-scheme: light; }
+.ins__tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ins .tile__num { font-family: var(--num); font-weight: 700; font-size: 1.75rem; line-height: 1.1; }
+.ins .tile__sub { margin-top: 4px; font-size: 0.75rem; color: var(--text-3); }
+.ins__cmp[data-dir="up"] .tile__sub { color: var(--good); }
+.ins__cmp[data-dir="down"] .tile__sub { color: var(--low); }
+
+/* heatmap: one square a day, weeks as columns, Monday on top */
+.hm__scroll { overflow-x: auto; scrollbar-width: thin; padding-bottom: 4px; }
+.hm__grid { --cell: max(10px, calc((100% - 34px - (var(--weeks) - 1) * 3px) / var(--weeks))); display: grid; grid-template-columns: 30px 1fr; grid-template-rows: auto auto; column-gap: 4px; row-gap: 6px; min-width: calc(34px + var(--weeks) * 13px); }
+.hm__months { grid-column: 2; display: grid; grid-template-columns: repeat(var(--weeks), 1fr); gap: 3px; font-family: var(--mono); font-size: 0.625rem; color: var(--text-3); white-space: nowrap; }
+.hm__days { grid-row: 2; display: grid; grid-template-rows: repeat(7, 1fr); gap: 3px; font-family: var(--mono); font-size: 0.5625rem; color: var(--text-3); line-height: 1; align-items: center; }
+.hm__cols { grid-row: 2; grid-column: 2; display: grid; grid-template-columns: repeat(var(--weeks), 1fr); gap: 3px; }
+.hm__col { display: grid; grid-template-rows: repeat(7, auto); gap: 3px; }
+.hm__cell { display: block; aspect-ratio: 1; min-width: 10px; border-radius: 2px; background: var(--surface-3); }
+.hm__cell[data-out] { background: transparent; }
+.hm__cell[data-m="recovery"][data-l="good"] { background: var(--good); }
+.hm__cell[data-m="recovery"][data-l="fair"] { background: var(--fair); }
+.hm__cell[data-m="recovery"][data-l="low"] { background: var(--low); }
+.hm__cell[data-m="strain"] { --hc: var(--m-strain); }
+.hm__cell[data-m="sleep"] { --hc: var(--m-sleep); }
+.hm__cell[data-m="training"] { --hc: var(--good); }
+.hm__cell[data-l="1"] { background: color-mix(in srgb, var(--hc) 30%, var(--surface-3)); }
+.hm__cell[data-l="2"] { background: color-mix(in srgb, var(--hc) 55%, var(--surface-3)); }
+.hm__cell[data-l="3"] { background: color-mix(in srgb, var(--hc) 80%, var(--surface-3)); }
+.hm__cell[data-l="4"] { background: var(--hc); }
+.hm__key { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; margin-top: 14px; font-family: var(--mono); font-size: 0.6875rem; color: var(--text-3); }
+.hm__legend { display: inline-flex; flex-wrap: wrap; gap: 6px 14px; }
+.hm__legend span { display: inline-flex; align-items: center; gap: 6px; }
+.hm__legend .hm__cell { width: 10px; }
+
+/* workout rows, zones, records */
+.ins__list { list-style: none; margin: 0; padding: 0; }
+.ins__row { display: grid; grid-template-columns: 88px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--border); }
+.ins__row:first-child { border-top: 0; padding-top: 0; }
+.ins__sport { font-family: var(--mono); font-size: 0.6875rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-2); }
+.ins__sport::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 8px; background: var(--text-3); vertical-align: 1px; }
+.ins__sport[data-g="Run"]::before { background: var(--m-run); }
+.ins__sport[data-g="Ride"]::before { background: var(--m-ride); }
+.ins__what { display: grid; min-width: 0; }
+.ins__what b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ins__what small, .ins__recs small { font-size: 0.75rem; color: var(--text-3); }
+.ins__val { font-family: var(--mono); font-size: 0.75rem; color: var(--text-2); text-align: right; white-space: nowrap; }
+.ins__zones { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.ins__zones li { display: grid; grid-template-columns: 136px 1fr 84px; align-items: center; gap: 12px; }
+.ins__zname { font-family: var(--mono); font-size: 0.6875rem; color: var(--text-2); white-space: nowrap; }
+.ins__zbar { height: 8px; border-radius: 4px; background: var(--surface-3); overflow: hidden; }
+.ins__zbar span { display: block; height: 100%; border-radius: 4px; }
+.ins__zval { font-family: var(--mono); font-size: 0.75rem; text-align: right; white-space: nowrap; }
+.ins__zval small { margin-left: 6px; color: var(--text-3); }
+.ins__recs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 20px; }
+.ins__recs li { display: grid; gap: 2px; padding-top: 12px; border-top: 1px solid var(--border); min-width: 0; }
+.ins__recs small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* analytics charts */
+.ins__chart { position: relative; height: 260px; }
+.ins__legend { display: flex; gap: 16px; margin: -4px 0 12px; font-family: var(--mono); font-size: 0.6875rem; color: var(--text-3); }
+.ins__legend span { display: inline-flex; align-items: center; gap: 6px; }
+.ins__legend i { width: 10px; height: 3px; border-radius: 2px; }
+
+/* profile */
+.ins__me { display: flex; align-items: center; gap: 16px; }
+.ins__avatar { width: 56px; height: 56px; font-size: 1.25rem; flex: none; }
+.ins__name { font-family: var(--num); font-weight: 700; font-size: 1.5rem; text-transform: uppercase; }
+.ins__rings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-bottom: 24px; }
+.ins__ring { cursor: default; }
+.ins__ring .dial__ring { width: min(150px, 100%); }
+.ins__ring .dial__num span:first-child { font-size: 2rem; }
+
+@media (max-width: 1100px) {
+  .ins__tiles--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .ins { padding: 20px 16px 104px; }
+  .ins__grid { grid-template-columns: 1fr; }
+  .ins__tabs { width: 100%; }
+  .ins__tabs a { flex: 1 0 auto; padding: 0 12px; min-height: 40px; }
+}
+@media (max-width: 560px) {
+  .ins__tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ins__row { grid-template-columns: minmax(0, 1fr) auto; }
+  .ins__sport { grid-column: 1 / -1; }
+  .ins__zones li { grid-template-columns: 104px 1fr 72px; }
+  .ins__recs { grid-template-columns: 1fr; }
+  .ins__rings { gap: 10px; }
+  .ins__ring .dial__num span:first-child { font-size: 1.5rem; }
+  .ins__ring .dial__name { font-size: 0.6875rem; }
+  .ins__chart { height: 220px; }
+  .ins__controls .seg { max-width: 100%; overflow-x: auto; }
+}
+/* the tab bar fits however many items it has (Insights made it six) on one row */
+@media (max-width: 900px) {
+  .tabbar { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding-left: 4px; padding-right: 4px; }
+  .tabbar a { font-size: 0.625rem; }
+}
+@media (max-width: 420px) {
+  .ins__tabs a { padding: 0 8px; font-size: 0.6875rem; letter-spacing: 0.03em; }
+}

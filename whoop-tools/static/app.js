@@ -1067,7 +1067,7 @@
   }
   function syncTabs() {
     const view = document.body.dataset.view;
-    const tab = view === "heart" ? "heart" : view === "home" ? "home" : location.hash === "#device" ? "device" : PERIOD === "archive" ? "archive" : "today";
+    const tab = view === "heart" ? "heart" : view === "home" ? "home" : view === "insights" ? "insights" : location.hash === "#device" ? "device" : PERIOD === "archive" ? "archive" : "today";
     document.querySelectorAll("[data-tab]").forEach((a) => a.toggleAttribute("aria-current", a.dataset.tab === tab));
     document.querySelectorAll("[data-tab][aria-current]").forEach((a) => a.setAttribute("aria-current", "page"));
   }

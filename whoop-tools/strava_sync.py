@@ -241,11 +241,23 @@ def _fetch_hr_stream(activity_id):
     return time_data, hr_data
 
 
+STEP_MAX_S = 10   # a sample stands for at most this long: longer gaps are pauses, not time in a zone
+
+
+def _clean_stream(time_data, hr_data, elapsed):
+    """Drop samples stamped after the activity ended (a watch clock glitch put one 6 days late)."""
+    if not elapsed:
+        return time_data, hr_data
+    keep = [(t, h) for t, h in zip(time_data, hr_data) if t is not None and 0 <= t <= elapsed + 60]
+    return [t for t, _ in keep], [h for _, h in keep]
+
+
 def _zones_from_samples(time_data, hr_data, zones):
-    """Seconds in Z1..Z5; a sample counts for the time since the one before (first: 1 s)."""
+    """Seconds in Z1..Z5; a sample counts for the time since the one before (first: 1 s),
+    capped at STEP_MAX_S so a pause doesn't count as time in a zone."""
     zone_secs = {1: 0, 2: 0, 3: 0, 4: 0, 5: 0}
     for i, hr in enumerate(hr_data):
-        dt = (time_data[i] - time_data[i - 1]) if i > 0 else 1
+        dt = min(time_data[i] - time_data[i - 1], STEP_MAX_S) if i > 0 else 1
         z = _zone_for_hr(hr, zones)
         zone_secs[z] = zone_secs.get(z, 0) + dt
     return zone_secs
@@ -305,6 +317,60 @@ def _store_workout_zones(c, workout_id, zone_secs, method):
                   (workout_id, zone, seconds, method))
 
 
+def rezone():
+    """Rebuild every Strava workout's zones from the heart rate already stored (no API calls):
+    drops samples past the activity's end, then recounts with pauses capped."""
+    c = db.connect()
+    try:
+        zones = _hr_zones_from_strava(_latest_zones(c) or {})
+        n = dropped = 0
+        for wid, start, raw in c.execute("SELECT id, start, raw FROM api_workout WHERE source='strava'").fetchall():
+            st = _start_ts({"start": start})
+            elapsed = (json.loads(raw or "{}") or {}).get("elapsed_time")
+            if st is None:
+                continue
+            if elapsed:
+                dropped += c.execute("DELETE FROM ext_hr WHERE source='strava' AND workout_id=? AND (ts < ? OR ts > ?)",
+                                     (wid, st, st + elapsed + 60)).rowcount
+            rows = c.execute("SELECT ts, hr FROM ext_hr WHERE source='strava' AND workout_id=? ORDER BY ts", (wid,)).fetchall()
+            if rows and zones:
+                _store_workout_zones(c, wid, _zones_from_samples([r[0] - st for r in rows], [r[1] for r in rows], zones), "streams")
+                n += 1
+        c.commit()
+        print(f"rezone: {n} workouts recounted, {dropped} stray samples dropped")
+    finally:
+        c.close()
+
+
+# ---------------- run details ----------------
+DETAIL_PER_RUN = 60   # detailed-activity calls per sync; Strava allows 200 per 15 min, 2,000 a day
+RUN_TYPES = ("Run", "TrailRun", "VirtualRun")
+
+
+def fetch_details(c, limit=DETAIL_PER_RUN):
+    """Calories and climbing for runs not fetched yet, newest first, from each run's detailed
+    activity (the summary carries neither for runs). Stops quietly at the rate limit."""
+    rows = c.execute(
+        "SELECT id FROM api_workout WHERE source='strava' AND sport_name IN (%s) "
+        "AND id NOT IN (SELECT workout_id FROM strava_detail) ORDER BY start DESC LIMIT ?"
+        % ",".join("?" * len(RUN_TYPES)), (*RUN_TYPES, limit)).fetchall()
+    n = 0
+    for (wid,) in rows:
+        try:
+            d = get(f"/activities/{wid.split(':', 1)[1]}")
+        except _RateLimitStop:
+            print("Strava rate limit reached while fetching run details; the rest wait for the next run.")
+            break
+        except Exception as ex:
+            print(f"run details: {wid} skipped ({ex})")
+            continue
+        c.execute("INSERT OR REPLACE INTO strava_detail(workout_id,calories,elevation_m,fetched_at) VALUES(?,?,?,?)",
+                  (wid, d.get("calories"), d.get("total_elevation_gain"), time.time()))
+        c.commit()
+        n += 1
+    return n
+
+
 # ---------------- sync ----------------
 def sync():
     if not os.path.exists(TOKENS):
@@ -336,6 +402,8 @@ def sync():
                 # (kept for Strain's gaps) and the zones. Fetched before the row is saved, so a
                 # rate limit here leaves the watermark where it was and the next run retries.
                 t, hr = _fetch_hr_stream(strava_id) if a.get("has_heartrate") else (None, None)
+                if hr:
+                    t, hr = _clean_stream(t, hr, a.get("elapsed_time"))
                 db.upsert(c, "api_workout", row)
                 counts["synced"] += 1
                 if hr:
@@ -352,12 +420,14 @@ def sync():
             print("Strava rate limit reached mid-sync; saving progress.")
 
         c.commit()
+        runs = fetch_details(c)
         print(f"Strava sync complete: {counts['synced']} activities, "
-              f"{counts['hr_streams']} with heart rate, {counts['zones_streams']} with zones")
+              f"{counts['hr_streams']} with heart rate, {counts['zones_streams']} with zones, "
+              f"details for {runs} runs")
     finally:
         c.close()
 
 
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "sync"
-    {"login": login, "sync": sync}.get(cmd, sync)()
+    {"login": login, "sync": sync, "rezone": rezone}.get(cmd, sync)()
