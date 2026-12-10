@@ -819,3 +819,6 @@ body[data-page="device"] .side__device { color: var(--text); border-color: var(-
   .tabbar a.tabbar__home[aria-current] { color: var(--accent-ink); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 28%, transparent); }
   .tabbar a.tabbar__home:active { transform: scale(0.94); }
 }
+
+/* the date and greeting only on Home; other pages start with their own title */
+body[data-view="dash"] .topbar { display: none; }

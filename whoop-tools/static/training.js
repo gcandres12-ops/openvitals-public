@@ -24,16 +24,17 @@
     const canvas = $("#c-load");
     if (!L || !window.Chart || !canvas) return;
     const run = tok("--m-run"), ride = tok("--m-ride"), t3 = tok("--text-3"), grid = tok("--grid");
-    const labels = L.weeks.map((w) => new Date(w.week + "T12:00").toLocaleDateString(undefined, { day: "numeric", month: "short" }));
-    const pick = (g) => L.weeks.map((w) => Math.round(sumBy(w.sports, g, "load")));
-    const other = L.weeks.map((w) => Math.round(sumBy(w.sports, "other", "load")));
+    const W = L.weeks.slice(-4);                       // this week and the 3 before, Monday to Sunday
+    const labels = W.map((w, i) => i === W.length - 1 ? "This week" : `Week of ${new Date(w.week + "T12:00").toLocaleDateString(undefined, { day: "numeric", month: "short" })}`);
+    const pick = (g) => W.map((w) => Math.round(sumBy(w.sports, g, "load")));
+    const other = W.map((w) => Math.round(sumBy(w.sports, "other", "load")));
     const font = { family: tok("--mono") || getComputedStyle(document.body).fontFamily, size: 10 };
     const ds = [
       { label: "Running", data: pick("running"), backgroundColor: run },
       { label: "Cycling", data: pick("cycling"), backgroundColor: ride },
     ];
     if (other.some(Boolean)) ds.push({ label: "Other", data: other, backgroundColor: t3 });
-    ds.forEach((d) => Object.assign(d, { borderRadius: 2, borderSkipped: false, maxBarThickness: 22, categoryPercentage: 0.72, barPercentage: 0.9 }));
+    ds.forEach((d) => Object.assign(d, { borderRadius: 3, borderSkipped: false, maxBarThickness: 56, categoryPercentage: 0.6, barPercentage: 0.9 }));
     chart?.destroy();
     chart = new Chart(canvas, {
       type: "bar", data: { labels, datasets: ds },
