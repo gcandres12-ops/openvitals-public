@@ -33,8 +33,6 @@
     const hr = new Date().getHours();
     $("#home-title").textContent = hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening";
     $("#home-streak-n").textContent = h.streak;
-    const name = document.getElementById("avatar")?.textContent;
-    if (name && name !== "·") $("#home-avatar").textContent = name;
 
     const S = h.sleep, R = h.recovery, T = h.strain;
     // a night that failed its checks (e.g. 40 minutes lying still) isn't shown as sleep

@@ -1265,7 +1265,8 @@
   }
   function placeCal() {
     const r = calTrigger.getBoundingClientRect(), w = cal.offsetWidth, h = cal.offsetHeight;
-    let left = Math.min(innerWidth - w - 12, Math.max(12, r.right - w));
+    // the date above the greeting opens it from its left edge; buttons on the right open it leftwards
+    let left = Math.min(innerWidth - w - 12, Math.max(12, calTrigger.classList.contains("datepick") ? r.left : r.right - w));
     let top = r.bottom + 8;
     if (top + h > innerHeight - 12) top = Math.max(12, r.top - h - 8);
     cal.style.left = `${left}px`; cal.style.top = `${top}px`;
