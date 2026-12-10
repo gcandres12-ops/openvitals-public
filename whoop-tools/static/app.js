@@ -572,9 +572,9 @@
       data: {
         labels: rows.map((s) => dShort.format(+day(s.end))),
         datasets: [...STAGES, { key: "_asleep", label: "Asleep (strap estimate, no stages)", color: "--stage-light" }].map((st, i, all) => ({
-          label: st.label, data: rows.map((s) => h(withAsleep(s)[st.key])), backgroundColor: st.key === "_asleep" ? alpha(tok(st.color), 0.55) : tok(st.color),
-          borderColor: surface, borderWidth: { top: i === all.length - 1 ? 0 : 1.5, bottom: 0, left: 0, right: 0 },
-          borderRadius: i === all.length - 1 ? { topLeft: 3, topRight: 3 } : 0, borderSkipped: false,
+          label: st.label, data: rows.map((s) => h(withAsleep(s)[st.key])), backgroundColor: tok(st.color),
+          borderColor: surface, borderWidth: { top: i === all.length - 1 ? 0 : 1, bottom: 0, left: 0, right: 0 },
+          borderRadius: i === all.length - 1 ? { topLeft: 2, topRight: 2 } : 0, borderSkipped: false,
           categoryPercentage: 0.82, barPercentage: 0.9, maxBarThickness: 14,
         })),
       },

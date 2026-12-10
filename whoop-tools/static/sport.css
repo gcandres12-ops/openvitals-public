@@ -50,9 +50,9 @@
   --m-run: #2f8cff;
   --m-ride: #6fb1ff;
 
-  --stage-deep: #4a6a94;
-  --stage-rem: #8ea7c7;
-  --stage-light: #c2cfdf;
+  --stage-deep: #2f4c78;
+  --stage-rem: #5b7fb8;
+  --stage-light: #8ea7c7;
   --stage-awake: #3a3f43;
 
   --zone-0: #2a2e31;
@@ -108,9 +108,9 @@
   --m-battery: #12a150;
   --m-run: #1f6fe0;
   --m-ride: #5b93e6;
-  --stage-deep: #2d4f80;
+  --stage-deep: #23406b;
   --stage-rem: #4f6f99;
-  --stage-light: #a6b9d2;
+  --stage-light: #8fa9cc;
   --stage-awake: #ccd1d4;
   --zone-0: #e3e6e8; --zone-1: #4f6f99; --zone-2: #12a150; --zone-3: #c99400; --zone-4: #d9682f; --zone-5: #d92c2c;
   --hv-ink: 13,15,16;
@@ -469,3 +469,9 @@ body[data-view="home"] .hv { display: none; }
 .card__stat strong { color: var(--text); font-family: var(--num); font-weight: 700; font-size: 1.0625rem; }
 .legend li[hidden] { display: none; }
 .dot-key { width: 6px; height: 6px; border-radius: 50%; background: var(--c); opacity: 0.7; display: inline-block; }
+
+/* Sleep: the night strip on Health in the sleep colour, a thinner stage bar */
+.sleep__strip span[data-s="s"], .sleep__key [data-s="s"]::before { background: var(--m-sleep); }
+.sleep__strip span[data-s="a"], .sleep__key [data-s="a"]::before { background: var(--stage-awake); }
+.stagebar { height: 8px; border-radius: 4px; }
+.stagelist .v { font-family: var(--num); font-weight: 700; }

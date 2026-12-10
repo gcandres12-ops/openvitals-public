@@ -29,7 +29,7 @@ def streak(c, today, min_minutes=60):
 
 def _dial(est):
     if not est:
-        return {"value": None, "ok": False, "why": "no data yet"}
+        return {"value": None, "ok": False, "why": "No data yet"}
     return {"value": est["value"], "ok": est["ok"], "why": est["why"], "row": est.get("row"),
             "inputs": est.get("inputs")}
 
