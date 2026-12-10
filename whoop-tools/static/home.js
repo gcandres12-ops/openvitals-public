@@ -37,7 +37,9 @@
     if (name && name !== "·") $("#home-avatar").textContent = name;
 
     const S = h.sleep, R = h.recovery, T = h.strain;
-    dial("dial-sleep", S.value == null ? { value: "—", sub: S.why || "No night recorded" } : {
+    // a night that failed its checks (e.g. 40 minutes lying still) isn't shown as sleep
+    const sleptOk = S.value != null && S.ok !== false;
+    dial("dial-sleep", !sleptOk ? { value: "—", sub: S.value == null ? S.why || "No night recorded" : "No full night recorded" } : {
       frac: S.value / 100, value: fmt(S.value), unit: "%", zone: "sleep",
       sub: S.asleep_ms ? `${hshort(S.asleep_ms)} of ${hshort(S.need_ms)} needed` : "of your sleep need",
     });
@@ -51,8 +53,8 @@
     $("#home-dial-note").textContent = "Scores are estimated on this Mac from your strap's raw heart rate, not by WHOOP.";
 
     // Hours slept: the asleep time against what you needed
-    $("#md-sleep").textContent = S.asleep_ms ? hm(S.asleep_ms) : "—";
-    $("#md-sleep-sub").textContent = S.asleep_ms
+    $("#md-sleep").textContent = sleptOk && S.asleep_ms ? hm(S.asleep_ms) : "—";
+    $("#md-sleep-sub").textContent = sleptOk && S.asleep_ms
       ? `of ${hm(S.need_ms)} needed${S.start ? ` · ${tShort.format(new Date(S.start))}–${tShort.format(new Date(S.end))}` : ""}`
       : "Wear the strap to bed and last night shows here.";
 

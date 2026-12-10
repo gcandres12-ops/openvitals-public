@@ -261,8 +261,21 @@ def main(fast=False, force=False):
         # score) were deleted locally; delete them from D1 too, once per first-reading time.
         first = stress.first_reading(c)
         if first and db.get_state(c, "cloud_purged_before") != str(first):
+            day0 = scores.first_day(c)
             d1.q(f"DELETE FROM stress WHERE ts + {stress.WINDOW} <= {float(first)}")
-            d1.q(f"DELETE FROM estimates WHERE date < '{scores.first_day(c)}'")
+            d1.q(f"DELETE FROM estimates WHERE date < '{day0}'")
+            # heart rate (10-second buckets) and nights from before the first reading, when the
+            # start moves later (readings before a date were deleted on purpose)
+            d1.q(f"DELETE FROM ble_hr WHERE ts < {int(first // 10 * 10)}")
+            d1.q(f"DELETE FROM sleep_night WHERE onset < {float(first)}", ok_fail=True)
+            # scores from the first day on that no longer exist here (a night that was deleted)
+            have = {(r[0], r[1], r[2]) for r in c.execute("SELECT date, kind, version FROM estimates WHERE date >= ?", (day0,))}
+            res = d1.q(f"SELECT date, kind, version FROM estimates WHERE date >= '{day0}'")
+            lit = lambda v: "'" + str(v).replace("'", "''") + "'"
+            for r in ((res.get("result") or [{}])[0].get("results") or []):
+                if (r["date"], r["kind"], r["version"]) not in have:
+                    d1.q(f"DELETE FROM estimates WHERE date = {lit(r['date'])} AND kind = {lit(r['kind'])} "
+                         f"AND version = {lit(r['version'])}")
             db.set_state(c, "cloud_purged_before", str(first))
 
         # Strap heart rate: 10-second buckets, incremental from a watermark kept in the local DB.

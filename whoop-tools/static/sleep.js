@@ -20,7 +20,10 @@
   const charts = {};
   let DATA = null;
 
-  const nightsAll = () => (DATA?.nights || []).filter((n) => n.status === "done" && n.onset && n.wake)
+  // a night needs 2+ hours asleep, the same check the sleep score uses; shorter rests are left out
+  const MIN_NIGHT_S = 2 * 3600;
+  const shortRests = () => (DATA?.nights || []).filter((n) => n.status === "done" && n.asleep_s < MIN_NIGHT_S);
+  const nightsAll = () => (DATA?.nights || []).filter((n) => n.status === "done" && n.onset && n.wake && n.asleep_s >= MIN_NIGHT_S)
     .map((n) => ({ ...n, segs: (() => { try { return JSON.parse(n.segments || "[]"); } catch { return []; } })() }))
     .sort((a, b) => a.date.localeCompare(b.date));
   // the strap's sleep estimate for a night: the one that ends within 3 hours of its wake time
@@ -39,7 +42,8 @@
     const host = $("#sn-night");
     if (!n) {
       $("#sn-date").textContent = "";
-      host.innerHTML = `<div class="empty"><div><strong>No night recorded</strong>Wear the strap to bed; the night shows here the morning after.</div></div>`;
+      const r = shortRests().at(0);
+      host.innerHTML = `<div class="empty"><div><strong>No night recorded</strong>Wear the strap to bed; the night shows here the morning after.${r ? ` A ${hm(r.asleep_s)} rest at ${tm.format(r.onset * 1000)} was too short to count as a night.` : ""}</div></div>`;
       return;
     }
     const recent = Date.now() - n.wake * 1000 < 36 * 36e5;
