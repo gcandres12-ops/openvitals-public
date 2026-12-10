@@ -276,13 +276,21 @@ def now_value(series, t=None):
             "why": "Nothing from the strap in the last 30 minutes."}
 
 
+def first_reading(c):
+    r = c.execute("SELECT MIN(ts) FROM ble_hr WHERE hr > 0").fetchone()
+    return r[0] if r else None
+
+
 def day(c, date=None, now=None, base=None):
     """Today's (or `date`'s) series with scores, the 'now' reading and the baseline."""
     now = now or time.time()
     date = date or learn._date(now)
     b = base or cached_baseline(c, date, now)
     series = []
+    first = first_reading(c)
     for w in windows(c, date, now):
+        if first is not None and w["ts"] + WINDOW <= first:
+            continue                     # before the strap's first reading: nothing to say
         w["score"] = score(w, b)
         series.append(w)
     return {"date": date, "series": series, "now": now_value(series, now), "baseline": b}
@@ -331,7 +339,7 @@ def update(c=None, now=None):
                 continue
             c.executemany(f"INSERT OR REPLACE INTO stress({COLS}) VALUES({cols})",
                           [(w["ts"], d, w["state"], None, w["hr"], w["rmssd"], w["n_rr"], w["move"], time.time())
-                           for w in windows(c, d, now=b_end)])
+                           for w in windows(c, d, now=b_end) if w["ts"] + WINDOW > (first_reading(c) or 0)])
         for date in (_shift(today, -1), today):
             b = baseline(c, date, now) if date != today else cached_baseline(c, date, now)
             d = day(c, date, now, base=b)

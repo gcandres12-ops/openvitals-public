@@ -246,6 +246,14 @@ def main(fast=False, force=False):
                 d1.q(q, ok_fail=True)
             db.set_state(c, "cloud_hr_index_dropped", "1")
 
+        # Rows from before the strap's first reading (empty stress windows, a first day too short to
+        # score) were deleted locally; delete them from D1 too, once per first-reading time.
+        first = stress.first_reading(c)
+        if first and db.get_state(c, "cloud_purged_before") != str(first):
+            d1.q(f"DELETE FROM stress WHERE ts + {stress.WINDOW} <= {float(first)}")
+            d1.q(f"DELETE FROM estimates WHERE date < '{scores.first_day(c)}'")
+            db.set_state(c, "cloud_purged_before", str(first))
+
         # Strap heart rate: 10-second buckets, incremental from a watermark kept in the local DB.
         pushed["ble_hr"] = push_hr(c, d1, fast)
         pushed["ble_hr"] += push_late_hr(c, d1)

@@ -671,9 +671,17 @@ def _put(c, date, kind, version, est):
                json.dumps(est["inputs"]), time.time()))
 
 
+FIRST_DAY_LATEST_START = 4 * 3600   # a first day that starts later than this can't reach strain's coverage
+
+
 def first_day(c):
+    """The first day scored: the day of the strap's first reading, or the next one when that
+    reading came too late in the day for the day to ever be covered."""
     r = c.execute("SELECT MIN(ts) t FROM ble_hr WHERE hr > 0").fetchone()
-    return learn._date(r["t"]) if r and r["t"] else None
+    if not r or not r["t"]:
+        return None
+    d = learn._date(r["t"])
+    return _shift(d, 1) if r["t"] - _midnight(d) > FIRST_DAY_LATEST_START else d
 
 
 def update(c=None, days=7, version=None, now=None, only=None):
