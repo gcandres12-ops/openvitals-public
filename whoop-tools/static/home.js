@@ -3,6 +3,12 @@
   const $ = (s, r = document) => r.querySelector(s);
   const C = 2 * Math.PI * 50;
   const fmt = (v, d = 0) => (v == null ? "—" : Number(v).toLocaleString(undefined, { maximumFractionDigits: d, minimumFractionDigits: d }));
+  const hshort = (ms) => { const m = Math.round(ms / 60000); return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}`; };
+  // "learning your usual: 0 of 3 strap nights" → "Learning: 0 of 3 nights"
+  const learning = (why) => {
+    const m = /(\d+) of (\d+)/.exec(why || "");
+    return m ? `Learning: ${m[1]} of ${m[2]} nights` : why ? why.charAt(0).toUpperCase() + why.slice(1) : "Not ready yet";
+  };
   const hm = (ms) => { const m = Math.round(ms / 60000); return `${Math.floor(m / 60)} h ${m % 60} min`; };
   const tShort = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
   const dDay = new Intl.DateTimeFormat(undefined, { weekday: "short", day: "numeric", month: "short" });
@@ -31,14 +37,14 @@
     const S = h.sleep, R = h.recovery, T = h.strain;
     dial("dial-sleep", S.value == null ? { value: "—", sub: S.why || "No night recorded" } : {
       frac: S.value / 100, value: fmt(S.value), unit: "%", zone: "sleep",
-      sub: S.asleep_ms ? `${hm(S.asleep_ms)} of ${hm(S.need_ms)} needed` : "of your sleep need",
+      sub: S.asleep_ms ? `${hshort(S.asleep_ms)} of ${hshort(S.need_ms)} needed` : "of your sleep need",
     });
     dial("dial-recovery", R.value == null
-      ? { value: "—", sub: R.why ? R.why.charAt(0).toUpperCase() + R.why.slice(1) : "Not ready yet", pending: true }
+      ? { value: "—", sub: learning(R.why), pending: true }
       : { frac: R.value / 100, value: fmt(R.value), unit: "%", zone: R.zone, sub: R.zone === "good" ? "Ready to push" : R.zone === "low" ? "Take it easy" : "Train with care" });
     dial("dial-strain", T.value == null ? { value: "—", sub: T.why || "No heart rate yet today" } : {
       frac: T.value / 21, value: fmt(T.value, 1), unit: "", zone: "strain",
-      sub: T.ongoing ? "So far today · 0–21" : "Day total · 0–21",
+      sub: T.ongoing ? "So far today, of 21" : "Day total, of 21",
     });
     $("#home-dial-note").textContent = "Scores are estimated on this Mac from your strap's raw heart rate, not by WHOOP.";
 

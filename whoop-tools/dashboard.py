@@ -479,7 +479,11 @@ def chartjs():  # kept for any old bookmarks/pages
 
 @app.route("/")
 def index():
-    return send_from_directory(STATIC, "index.html")
+    # never cached: the page names its scripts and styles with ?v=N, so a fresh page always
+    # loads the current ones (a cached page kept showing the old look after an update)
+    r = send_from_directory(STATIC, "index.html")
+    r.headers["Cache-Control"] = "no-store"
+    return r
 
 
 if __name__ == "__main__":

@@ -12,111 +12,110 @@
 @font-face { font-family: "DM Mono"; font-style: normal; font-weight: 500; font-display: swap; src: url("/static/dm-mono-500.woff2") format("woff2"); }
 
 :root {
-  /* Palette: Graphite #222526, Mist Blue #CCDCEF, Coral Pink #FF6574 */
-  --graphite: #222526;
-  --mist: #ccdcef;
-  --coral: #ff6574;
+  /* Colour by meaning, on near-black. Recovery: green / yellow / red. Strain and workouts: blue.
+     Sleep: blue-grey. Heart rate: red. Everything else stays grey so the colours mean something. */
+  --g1: #050606; --g2: #0c0d0e; --g3: #121415; --g4: #191b1d; --g5: #212427; --g6: #2a2e31;
+  --g7: #3a3f43; --g8: #565c61; --g9: #6e757a; --g10: #868d92; --g11: #b9bfc3; --g12: #f4f6f7;
 
-  --g1: #141617; --g2: #1b1d1e; --g3: var(--graphite); --g4: #2b2f31; --g5: #33383a; --g6: #3d4346;
-  --g7: #4b5256; --g8: #5f676c; --g9: #737c82; --g10: #8a949b; --g11: var(--mist); --g12: #f5f8fc;
-
-  --bg: #141617;
-  --surface: var(--graphite);
-  --surface-2: #26292a;
-  --surface-3: #2f3335;
-  --border: #33383a;
-  --border-strong: #454c50;
-  --grid: rgb(204 220 239 / 0.07);
+  --bg: #050606;
+  --surface: #111314;
+  --surface-2: #111314;
+  --surface-3: #1c1f21;
+  --border: #1c1f21;
+  --border-strong: #2a2e31;
+  --grid: rgb(255 255 255 / 0.06);
   --text: var(--g12);
-  --text-2: var(--mist);
-  --text-3: #9aa6b3;            /* 5.9:1 on graphite */
+  --text-2: var(--g11);
+  --text-3: #8d9499;            /* 6.5:1 on --surface */
 
-  --accent: var(--coral);
-  --accent-ink: var(--graphite);
-  --focus: var(--mist);
+  --accent: #f4f6f7;            /* plain: buttons and selection are white, not a brand colour */
+  --accent-ink: #050606;
+  --focus: #6fb1ff;
 
-  --good: #5fe3a1;
-  --fair: #ffc35a;
-  --low: var(--coral);
+  --good: #2fd36b;
+  --fair: #f5c518;
+  --low: #ff3b3b;
 
-  --m-hr-ui: var(--coral);
-  --m-hr-text: #ff8f9a;
+  --m-hr-ui: #ff4747;
+  --m-hr-text: #ff7a7a;
   --m-hr: var(--m-hr-ui);
-  --m-hrv: #8fb2e3;
-  --m-rhr: #ff9a8a;
-  --m-spo2: #9fd3f0;
-  --m-temp: #ffd27a;
-  --m-resp: #8fd8cf;
-  --m-strain: var(--mist);
-  --m-sleep: #8fb2e3;
-  --m-battery: #5fe3a1;
-  --m-run: var(--coral);
-  --m-ride: var(--mist);
+  --m-hrv: #5ec8d8;
+  --m-rhr: #ff7a7a;
+  --m-spo2: #5ec8d8;
+  --m-temp: #f5c518;
+  --m-resp: #5ec8d8;
+  --m-strain: #2f8cff;
+  --m-sleep: #8ea7c7;
+  --m-battery: #2fd36b;
+  --m-run: #2f8cff;
+  --m-ride: #6fb1ff;
 
-  --stage-deep: #5c86cf;
-  --stage-rem: #8fb2e3;
-  --stage-light: var(--mist);
-  --stage-awake: #4b5256;
+  --stage-deep: #4a6a94;
+  --stage-rem: #8ea7c7;
+  --stage-light: #c2cfdf;
+  --stage-awake: #3a3f43;
 
-  --zone-0: #3d4346;
-  --zone-1: var(--mist);
-  --zone-2: #8fd8cf;
-  --zone-3: #ffd27a;
-  --zone-4: #ffa07a;
-  --zone-5: var(--coral);
+  --zone-0: #2a2e31;
+  --zone-1: #8ea7c7;
+  --zone-2: #2fd36b;
+  --zone-3: #f5c518;
+  --zone-4: #ff8a3d;
+  --zone-5: #ff3b3b;
 
-  --hv-ink: 204,220,239;
-  --hv-glow: 255,101,116;
-  --hv-lime: var(--coral);
+  --hv-ink: 244,246,247;
+  --hv-glow: 255,71,71;
+  --hv-lime: #ff4747;
 
   --radius: 16px;
   --radius-sm: 10px;
 
   --font: "Funnel Sans", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --display: "Funnel Display", "Funnel Sans", ui-sans-serif, sans-serif;
+  /* Numbers: condensed and bold. A system font on Mac and iPhone (no download); Android has Roboto Condensed. */
+  --num: "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", var(--display);
   --mono: "DM Mono", ui-monospace, "SF Mono", Menlo, monospace;
   --track: 0;
 }
 
 :root[data-theme="light"] {
-  --g1: #eef3f9; --g2: #e6edf6; --g3: #dde6f1; --g4: #d2dceb; --g5: #c6d2e3; --g6: #b8c6d9;
-  --g7: #a0afc3; --g8: #7f8d9f; --g9: #66717e; --g10: #5a6470; --g11: #3d4448; --g12: var(--graphite);
-  --bg: #eef3f9;                /* mist, lightened */
+  --g1: #f3f4f5; --g2: #eceef0; --g3: #e3e6e8; --g4: #d8dcdf; --g5: #ccd1d4; --g6: #bfc5c9;
+  --g7: #a3aaaf; --g8: #858c91; --g9: #686f74; --g10: #5c6368; --g11: #3d4347; --g12: #0d0f10;
+  --bg: #f3f4f5;
   --surface: #ffffff;
-  --surface-2: #f8fafd;
-  --surface-3: #e3ebf5;
-  --border: #d7e1ee;
-  --border-strong: #bccadc;
-  --grid: rgb(34 37 38 / 0.07);
-  --text: var(--graphite);
-  --text-2: #3d4448;
-  --text-3: #5b6572;            /* 5.6:1 on --bg */
-  --accent: var(--coral);
-  --accent-ink: var(--graphite);
-  --focus: #3b5d8f;
-  --good: #1a8a4c;
-  --fair: #a86400;
-  --low: #d23a4a;
-  --m-hr-ui: #f04f60;
-  --m-hr-text: #c42d3e;
-  --m-hrv: #3b6fc4;
-  --m-rhr: #d0542f;
-  --m-spo2: #1c7fb0;
-  --m-temp: #a87400;
-  --m-resp: #1b8a7d;
-  --m-strain: #4f6f99;
-  --m-sleep: #3b6fc4;
-  --m-battery: #1a8a4c;
-  --m-run: #f04f60;
-  --m-ride: #4f6f99;
-  --stage-deep: #2d55a8;
-  --stage-rem: #3b6fc4;
-  --stage-light: #9db7dc;
-  --stage-awake: #bccadc;
-  --zone-0: #d7e1ee; --zone-1: #4f6f99; --zone-2: #1b8a7d; --zone-3: #c99400; --zone-4: #d0682f; --zone-5: #d23a4a;
-  --hv-ink: 34,37,38;
-  --hv-glow: 240,79,96;
-  --hv-lime: #f04f60;
+  --surface-2: #ffffff;
+  --surface-3: #eceef0;
+  --border: #e3e6e8;
+  --border-strong: #ccd1d4;
+  --grid: rgb(0 0 0 / 0.06);
+  --text: #0d0f10;
+  --text-2: #3d4347;
+  --text-3: #5c6368;            /* 6.1:1 on --bg */
+  --accent: #0d0f10;
+  --accent-ink: #ffffff;
+  --focus: #1f6fe0;
+  --good: #12a150;
+  --fair: #a87b00;
+  --low: #d92c2c;
+  --m-hr-ui: #e0393e;
+  --m-hr-text: #c42a2f;
+  --m-hrv: #0f8597;
+  --m-rhr: #c42a2f;
+  --m-spo2: #0f8597;
+  --m-temp: #a87b00;
+  --m-resp: #0f8597;
+  --m-strain: #1f6fe0;
+  --m-sleep: #4f6f99;
+  --m-battery: #12a150;
+  --m-run: #1f6fe0;
+  --m-ride: #5b93e6;
+  --stage-deep: #2d4f80;
+  --stage-rem: #4f6f99;
+  --stage-light: #a6b9d2;
+  --stage-awake: #ccd1d4;
+  --zone-0: #e3e6e8; --zone-1: #4f6f99; --zone-2: #12a150; --zone-3: #c99400; --zone-4: #d9682f; --zone-5: #d92c2c;
+  --hv-ink: 13,15,16;
+  --hv-glow: 224,57,62;
+  --hv-lime: #e0393e;
 }
 
 /* ───────── Type ───────── */
@@ -307,9 +306,9 @@ body[data-view="home"] .hv { display: none; }
 .home__me { display: flex; align-items: center; gap: 10px; }
 .home__avatar { width: 36px; height: 36px; font-size: 0.875rem; background: var(--surface-3); color: var(--text); }
 .streak { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px 0 10px; border-radius: 999px;
-  background: color-mix(in srgb, var(--coral) 16%, var(--surface)); color: var(--text);
+  background: var(--surface-3); color: var(--text);
   font-family: var(--display); font-weight: 700; font-size: 1rem; font-variant-numeric: tabular-nums; }
-.streak svg { width: 16px; height: 16px; fill: var(--coral); }
+.streak svg { width: 16px; height: 16px; fill: var(--zone-4); }
 
 /* Dials */
 .dials { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-top: 28px; }
@@ -344,7 +343,6 @@ body[data-view="home"] .hv { display: none; }
 .home__card .card__head { align-items: center; }
 .home__more { font-size: 0.8125rem; font-weight: 600; color: var(--accent); text-decoration: none; background-image: linear-gradient(currentColor, currentColor);
   background-size: 0 1px; background-repeat: no-repeat; background-position: 0 100%; transition: background-size 200ms var(--ease-out); padding-bottom: 1px; }
-:root[data-theme="light"] .home__more { color: #c42d3e; }
 .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 20px; margin: 0; }
 .tile { padding-top: 12px; border-top: 1px solid var(--border); min-width: 0; }
 .tile dt, .tile__label { font-family: var(--mono); font-weight: 500; font-size: 0.6875rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3); }
@@ -416,3 +414,50 @@ body[data-view="home"] .hv { display: none; }
 .tabbar__add { display: none; }
 @media (max-width: 760px) { .tabbar__add { display: grid; } }
 .dial[data-zone="none"] .dial__value { visibility: hidden; }
+
+/* ═════════════════════════════════════════════════════════════
+   Plain: flat cards, no gradients or coloured edges, condensed
+   bold numbers, small uppercase labels. Colour only where it means
+   something (recovery zone, strain, sleep, heart rate).
+   ═════════════════════════════════════════════════════════════ */
+.card, .card--monitor[data-live="true"] { background: var(--surface); border-color: transparent; border-radius: 16px; }
+.card--monitor::before, .card--readiness::before, .card--load::before { display: none; }
+.vital, .glance, .tile { background: transparent; }
+:root[data-theme="light"] .card { border-color: var(--border); }
+
+/* Numbers */
+.bpm__num, .ring__num, .vital__num, .glance__val, .headline__num, .co__num, .hv-card__num,
+.battery__num, .load__big, .driver__val, .stress__level,
+.dial__num, .tile__num, .myday__big, .plan__big, .act__stat, .streak, .mstats dd, .kv--grid dd {
+  font-family: var(--num); font-weight: 700; letter-spacing: 0; font-stretch: condensed; font-variant-numeric: tabular-nums;
+}
+.dial__num small, .tile dd small, .ring__unit { font-family: var(--mono); font-weight: 500; }
+
+/* Headings: plain, not display type */
+.home__title, .greeting, .hv__title, .title, .subhead h2 { font-family: var(--num); font-weight: 700; letter-spacing: 0; text-transform: uppercase; }
+.card__title { font-family: var(--mono); font-weight: 500; font-size: 0.6875rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-3); }
+
+/* Links and buttons: quiet */
+.home__more { color: var(--text-2); }
+.btn--primary { background: var(--accent); color: var(--accent-ink); }
+
+/* Home dials: big rings straight on the background, number inside, name and one line under */
+.dials { gap: 12px; margin-top: 24px; }
+.dial { background: none; border: 0; padding: 8px 4px 4px; border-radius: 16px; }
+.dial__ring { width: min(260px, 100%); }
+.dial__track { stroke: var(--surface-3); stroke-width: 7; }
+.dial__value { stroke-width: 7; }
+.dial__num { font-size: clamp(2.75rem, 5.4vw, 4.5rem); }
+.dial__num small { font-size: 0.3em; margin-left: 3px; }
+.dial__name { margin-top: 12px; font-size: 0.8125rem; letter-spacing: 0.14em; }
+.dial__sub { margin-top: 2px; font-size: 0.8125rem; color: var(--text-3); }
+@media (hover: hover) { .dial:hover { transform: none; background: var(--surface); } }
+@media (max-width: 760px) {
+  .dials { gap: 4px; }
+  .dial { padding: 4px 0 2px; }
+  .dial__num { font-size: 2.125rem; }
+  .dial__track, .dial__value { stroke-width: 8; }
+  .dial__name { font-size: 0.6875rem; letter-spacing: 0.1em; }
+  .dial__sub { font-size: 0.6875rem; }
+  .home__title { font-size: 1.5rem; }
+}
