@@ -62,12 +62,12 @@
     const t0 = new Date(); t0.setHours(0, 0, 0, 0);
     const first = s.series.find((w) => w.state !== "no_data");
     const x0 = Math.max(+t0, Math.min(first ? first.ts * 1000 : Date.now(), Date.now() - 3 * 36e5));
-    const font = { family: getComputedStyle(document.body).fontFamily, size: 11 };
+    const font = { family: css("--mono") || getComputedStyle(document.body).fontFamily, size: 10 };
     const color = (v) => (v == null ? css("--text-3") : css(v >= 2 ? "--low" : v >= 1 ? "--fair" : "--good"));
     chart?.destroy();
     chart = new Chart(canvas, {
       type: "line",
-      data: { datasets: [{ data: pts, spanGaps: false, borderWidth: 1.5, tension: 0.2, pointRadius: (c) => {
+      data: { datasets: [{ data: pts, spanGaps: false, borderWidth: 2, borderCapStyle: "round", tension: 0.3, pointRadius: (c) => {
         const d = c.dataset.data, i = c.dataIndex;
         return d[i]?.y != null && d[i - 1]?.y == null && d[i + 1]?.y == null ? 2 : 0;
       }, segment: { borderColor: (c) => color(Math.max(c.p0.parsed.y, c.p1.parsed.y)) },

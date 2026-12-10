@@ -23,13 +23,13 @@
     const labels = L.weeks.map((w) => new Date(w.week + "T12:00").toLocaleDateString(undefined, { day: "numeric", month: "short" }));
     const pick = (k) => L.weeks.map((w) => Math.round(w.sports[k]?.load || 0));
     const other = L.weeks.map((w) => Math.round(Object.entries(w.sports).filter(([k]) => k !== "running" && k !== "cycling").reduce((a, [, v]) => a + v.load, 0)));
-    const font = { family: getComputedStyle(document.body).fontFamily, size: 11 };
+    const font = { family: tok("--mono") || getComputedStyle(document.body).fontFamily, size: 10 };
     const ds = [
       { label: "Running", data: pick("running"), backgroundColor: run },
       { label: "Cycling", data: pick("cycling"), backgroundColor: ride },
     ];
     if (other.some(Boolean)) ds.push({ label: "Other", data: other, backgroundColor: t3 });
-    ds.forEach((d) => Object.assign(d, { borderRadius: 3, borderSkipped: false, maxBarThickness: 22, categoryPercentage: 0.72, barPercentage: 0.9 }));
+    ds.forEach((d) => Object.assign(d, { borderRadius: 2, borderSkipped: false, maxBarThickness: 22, categoryPercentage: 0.72, barPercentage: 0.9 }));
     chart?.destroy();
     chart = new Chart(canvas, {
       type: "bar", data: { labels, datasets: ds },
