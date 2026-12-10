@@ -58,6 +58,14 @@ ARCHIVE = {
  "api_workout": "id,start,end,sport_name,score_state,strain,avg_hr,max_hr,kilojoule,distance_m,zone_raw",
 }
 PROFILE_KEYS = ("first_name",)  # only what the dashboard shows
+# Strava workouts carry no WHOOP zone_raw; their seconds per zone (workout_zones, from the heart-rate
+# stream) ride in that column as {"workout_zones": {"1": s, ...}}, so the phone needs no extra table
+# or extra writes. The worker unpacks it into the shape dashboard.py serves.
+WORKOUT_SQL = ("SELECT id,start,end,sport_name,score_state,strain,avg_hr,max_hr,kilojoule,distance_m,"
+               "CASE WHEN COALESCE(zone_raw, '') IN ('', '{}', 'null') THEN "
+               "(SELECT CASE WHEN COUNT(*) THEN json_object('workout_zones', json(json_group_object(zone, seconds))) END "
+               " FROM workout_zones z WHERE z.workout_id = api_workout.id) "
+               "ELSE zone_raw END AS zone_raw FROM api_workout")
 META_KEYS = ("last_ble_sync", "api_since", "live_hr_now", "battery_now", "pack_battery_now", "stress_baseline")
 
 
@@ -237,7 +245,10 @@ def main(fast=False, force=False):
             for m in MIGRATIONS:
                 d1.q(m, ok_fail=True)
             for table, cols in ARCHIVE.items():
-                rows = c.execute(f"SELECT {cols} FROM {table}").fetchall()
+                if table == "api_workout" and has(c, "workout_zones"):
+                    rows = c.execute(WORKOUT_SQL).fetchall()
+                else:
+                    rows = c.execute(f"SELECT {cols} FROM {table}").fetchall()
                 pushed[table] = push_changed(c, d1, table, table, cols, rows, [cols.split(",")[0]], force)
             prof = c.execute(f"SELECT key,value FROM api_profile WHERE key IN ({','.join('?' * len(PROFILE_KEYS))})", PROFILE_KEYS).fetchall()
             pushed["api_profile"] = push_changed(c, d1, "api_profile", "api_profile", "key,value", prof, ["key"], force)

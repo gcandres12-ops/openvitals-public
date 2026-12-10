@@ -390,6 +390,13 @@ async function summary(env, url) {
     workout: workout.results.map(({ zone_raw, ...w }) => {
       let zones = null;
       try { zones = zone_raw ? JSON.parse(zone_raw) : null; } catch { /* ignore */ }
+      // Strava workouts: seconds per zone packed by cloud_sync.py as {"workout_zones": {"1": s, ...}}
+      const wz = zones && zones.workout_zones;
+      if (wz && typeof wz === "object") {
+        const out = {};
+        for (const [z, s] of Object.entries(wz)) out[z] = { seconds: Number(s) || 0 };
+        return { ...w, zones: null, workout_zones: Object.keys(out).length ? out : null };
+      }
       return { ...w, zones: zones && Object.keys(zones).length ? zones : null };
     }),
     soc: soc.results,

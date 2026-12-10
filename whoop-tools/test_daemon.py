@@ -791,6 +791,25 @@ class DecodeTest(unittest.TestCase):
         self.assertEqual(float(db.get_state(c, "cloud_hr_ts")), 1020)
         self.assertEqual(cloud_sync.push_hr(c, d1, fast=True), 0)
 
+    def test_strava_zone_seconds_ride_in_zone_raw(self):
+        import cloud_sync
+        c = db.connect()
+        for t in ("api_workout", "workout_zones"):
+            c.execute(f"DELETE FROM {t}")
+        db.upsert(c, "api_workout", {"id": "strava:1", "start": "2026-12-08T15:38:29Z", "source": "strava", "zone_raw": "{}"})
+        db.upsert(c, "api_workout", {"id": "strava:2", "start": "2026-12-07T15:38:29Z", "source": "strava", "zone_raw": "{}"})
+        db.upsert(c, "api_workout", {"id": "w:3", "start": "2026-12-06T10:00:00Z", "source": "whoop",
+                                     "zone_raw": json.dumps({"zone_one_milli": 60000})})
+        c.executemany("INSERT INTO workout_zones(workout_id,zone,seconds,method) VALUES(?,?,?,?)",
+                      [("strava:1", z, s, "streams") for z, s in ((1, 600), (2, 300), (3, 0), (4, 0), (5, 0))])
+        c.commit()
+        got = {r["id"]: r["zone_raw"] for r in c.execute(cloud_sync.WORKOUT_SQL)}
+        self.assertEqual(json.loads(got["strava:1"]), {"workout_zones": {"1": 600, "2": 300, "3": 0, "4": 0, "5": 0}})
+        self.assertIsNone(got["strava:2"])                         # no zones: nothing packed
+        self.assertEqual(json.loads(got["w:3"]), {"zone_one_milli": 60000})   # WHOOP's own zones untouched
+        self.assertEqual(c.execute(cloud_sync.WORKOUT_SQL).fetchone().keys(),
+                         cloud_sync.ARCHIVE["api_workout"].split(","))
+
     def test_unchanged_rows_are_not_sent_again(self):
         import cloud_sync
         c = db.connect()
