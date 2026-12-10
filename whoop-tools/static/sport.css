@@ -809,3 +809,13 @@ body[data-page="device"] .side__device { color: var(--text); border-color: var(-
   .side { grid-template-columns: 1fr auto; }
   .side__tools { grid-column: 2; }
 }
+
+/* Phone tab bar: Activity, Sleep, Home (the round button in the middle), Insights, Trends.
+   Workouts are added from Activity, as on the desktop. */
+@media (max-width: 760px) {
+  .tabbar a.tabbar__home { justify-self: center; align-self: center; width: 52px; height: 52px; gap: 0; border-radius: 50%;
+    background: var(--accent); color: var(--accent-ink); font-size: 0; transition: transform 140ms var(--ease-out); }
+  .tabbar a.tabbar__home svg { width: 24px; height: 24px; stroke-width: 1.9; }
+  .tabbar a.tabbar__home[aria-current] { color: var(--accent-ink); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 28%, transparent); }
+  .tabbar a.tabbar__home:active { transform: scale(0.94); }
+}

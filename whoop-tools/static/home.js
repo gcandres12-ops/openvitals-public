@@ -99,7 +99,6 @@
   // The + button opens the Add workout form, whichever view is showing.
   const dlg = document.getElementById("wo-dialog");
   if (dlg) document.body.appendChild(dlg);
-  document.getElementById("tab-add")?.addEventListener("click", () => document.getElementById("wo-add-btn")?.click());
 
   addEventListener("hashchange", () => { if (document.body.dataset.view === "home") load(); });
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", load); else load();
