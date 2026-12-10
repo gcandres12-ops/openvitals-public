@@ -1052,9 +1052,13 @@
     const t = ADATE ? fromYmd(ADATE) : null;
     document.querySelectorAll("[data-archive-label]").forEach((n) => { n.textContent = t ? dFull.format(t) : "Archive"; });
     document.querySelectorAll("[data-archive-day]").forEach((n) => { n.textContent = t ? dDayFull.format(t) : "Day"; });
-    if (t) $("#arch-title").textContent = `Archive · ${dDayFull.format(t)}`;
+    const isToday = ADATE === ymd(Date.now());
+    if (t) $("#arch-title").textContent = `${isToday ? "Today" : "Archive"} · ${dDayFull.format(t)}`;
+    $("#arch-text").textContent = isToday
+      ? "Today's scores from your strap. Strain is final once the day ends; recovery starts once it knows your usual nights."
+      : "WHOOP history. Nothing on this page is from today.";
     const a = DATA?.archive;
-    if (a?.start) {
+    if (a?.start && !isToday) {
       const range = `${dFull.format(+day(a.start))} – ${dFull.format(+day(a.end))}`;
       const firstEst = [...(DATA.estimates?.recovery || []), ...(DATA.estimates?.sleep || []), ...(DATA.estimates?.cycle || [])]
         .map((r) => +day(r.created_at || r.end || r.start)).filter(Boolean).sort((x, y) => x - y)[0];
@@ -1414,8 +1418,10 @@
       mergeEstimates(DATA);
       REC_BY_DAY = new Map();
       for (const x of DATA.recovery.slice().reverse()) REC_BY_DAY.set(ymd(+day(x.created_at)), x);
-      DAYS = new Set([...REC_BY_DAY.keys(), ...DATA.sleep.map((x) => ymd(+day(x.end))), ...DATA.cycle.map((x) => ymd(+day(x.start)))]);
-      if (!ADATE || !DAYS.has(ADATE)) ADATE = [...DAYS].sort().at(-1) ?? null;
+      const past = new Set([...REC_BY_DAY.keys(), ...DATA.sleep.map((x) => ymd(+day(x.end))), ...DATA.cycle.map((x) => ymd(+day(x.start)))]);
+      // today can be opened on the Day page too (Home's Recovery dial does), but isn't the default
+      DAYS = new Set([...past, ymd(Date.now())]);
+      if (!ADATE || !DAYS.has(ADATE)) ADATE = [...past].sort().at(-1) ?? ymd(Date.now());
       main.setAttribute("aria-busy", "false");
       renderAll();
       routePeriod();

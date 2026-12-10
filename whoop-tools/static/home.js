@@ -90,6 +90,15 @@
     } catch { /* the Cloudflare copy has no /api/home: Home keeps its dashes */ }
   }
 
+  // Recovery opens the Day page on today, not on the last archive day.
+  document.getElementById("dial-recovery")?.addEventListener("click", (e) => {
+    const d = new Date(), k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    if (!window.VITALS?.setDate) return;          // let the link work as it is
+    e.preventDefault();
+    window.VITALS.setDate(k);
+    location.hash = "#overview";
+  });
+
   // The + button opens the Add workout form, whichever view is showing.
   const dlg = document.getElementById("wo-dialog");
   if (dlg) document.body.appendChild(dlg);
