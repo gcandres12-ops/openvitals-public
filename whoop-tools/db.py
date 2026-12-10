@@ -40,6 +40,11 @@ CREATE TABLE IF NOT EXISTS api_profile (key TEXT PRIMARY KEY, value TEXT);
 
 CREATE TABLE IF NOT EXISTS ble_hr (
   ts REAL PRIMARY KEY, hr INTEGER, rr_ms TEXT);
+-- Heart rate from another device's workout (a Strava activity's stream), Unix seconds.
+-- Strain uses it only where the strap recorded nothing.
+CREATE TABLE IF NOT EXISTS ext_hr (
+  ts REAL NOT NULL, hr INTEGER NOT NULL, source TEXT NOT NULL, workout_id TEXT,
+  PRIMARY KEY (source, ts));
 CREATE TABLE IF NOT EXISTS ble_raw (
   ts REAL, channel TEXT, ptype INTEGER, hex TEXT);
 CREATE INDEX IF NOT EXISTS idx_ble_raw_ts ON ble_raw(ts);

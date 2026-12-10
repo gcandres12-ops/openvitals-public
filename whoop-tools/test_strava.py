@@ -242,6 +242,56 @@ class TestZoneStorage(unittest.TestCase):
         self.assertEqual(zone_secs[4], 1)   # time[3] = 1s in Z4
 
 
+class TestHeartRateSync(unittest.TestCase):
+    def setUp(self):
+        self.c = db.connect()
+
+    def tearDown(self):
+        for t in ("ext_hr", "workout_zones", "zones", "api_workout"):
+            self.c.execute(f"DELETE FROM {t}")
+        self.c.commit()
+        self.c.close()
+
+    def test_store_hr_stream_absolute_and_replaces(self):
+        strava_sync._store_hr_stream(self.c, "strava:7", 1000.0, [0, 1, 5], [120, 0, 300])
+        rows = self.c.execute("SELECT ts, hr FROM ext_hr ORDER BY ts").fetchall()
+        self.assertEqual([(r[0], r[1]) for r in rows], [(1000.0, 120)])   # 0 and 300 bpm dropped
+        strava_sync._store_hr_stream(self.c, "strava:7", 1000.0, [0, 2], [110, 115])
+        self.assertEqual(self.c.execute("SELECT COUNT(*) FROM ext_hr").fetchone()[0], 2)
+
+    def test_watermark_backfills_connector_import(self):
+        db.upsert(self.c, "api_workout", {"id": "strava:1", "start": "2026-12-01T10:00:00", "source": "strava",
+                                          "raw": json.dumps({"imported_via": "strava-connector-once"})})
+        import datetime as dt
+        oldest = dt.datetime.fromisoformat("2026-12-01T10:00:00").timestamp()
+        self.assertAlmostEqual(strava_sync._watermark(self.c), oldest - 86400, delta=1)
+        db.upsert(self.c, "api_workout", strava_sync._map_activity(_make_activity(id=9)))
+        synced = dt.datetime.fromisoformat("2026-01-15T08:00:00+00:00").timestamp()
+        self.assertAlmostEqual(strava_sync._watermark(self.c), synced - 1, delta=1)
+
+    def test_sync_saves_hr_and_zones_from_one_stream_call(self):
+        a = _make_activity(id=77); a["has_heartrate"] = True
+        zones = {"heart_rate": {"zones": [{"min": 0, "max": 115}, {"min": 115, "max": 152}, {"min": 152, "max": 162},
+                                          {"min": 162, "max": 174}, {"min": 174, "max": -1}]}}
+        stream = {"heartrate": {"data": [100, 130, 170]}, "time": {"data": [0, 1, 2]}}
+        calls = []
+        def fake_get(path, params=None, tries=5):
+            calls.append(path)
+            if path == "/athlete/zones": return zones
+            if path.endswith("/streams"): return stream
+            if path == "/athlete/activities": return [a] if params.get("page") == 1 else []
+            raise AssertionError(path)
+        with patch.object(strava_sync, "get", side_effect=fake_get), \
+             patch.object(strava_sync.os.path, "exists", return_value=True):
+            strava_sync.sync()
+        c = db.connect()
+        self.assertEqual(c.execute("SELECT COUNT(*) FROM ext_hr WHERE workout_id='strava:77'").fetchone()[0], 3)
+        self.assertEqual(c.execute("SELECT SUM(seconds) FROM workout_zones WHERE workout_id='strava:77'").fetchone()[0], 3)
+        c.close()
+        self.assertEqual(sum(p.endswith("/streams") for p in calls), 1)
+        self.assertNotIn("/activities/77/zones", calls)
+
+
 class TestDashboardWorkoutEndpoints(unittest.TestCase):
     def setUp(self):
         self._orig_db = db.DB_PATH

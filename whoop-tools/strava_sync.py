@@ -225,22 +225,78 @@ def _zone_for_hr(hr, zones):
     return 5  # above all defined zones → Z5
 
 
-def _compute_zones_from_streams(activity_id, zones):
-    """Fall back: fetch HR stream and compute seconds-per-zone."""
+def _fetch_hr_stream(activity_id):
+    """(seconds from start, bpm) lists for one activity, or (None, None) when it has none.
+    Raises _RateLimitStop so the sync can stop and resume next run."""
     try:
         s = get(f"/activities/{activity_id}/streams", {"keys": "heartrate,time", "key_by_type": "true"})
-    except (_RateLimitStop, Exception):
-        return None, "failed"
-    hr_data = s.get("heartrate", {}).get("data", [])
-    time_data = s.get("time", {}).get("data", [])
-    if not hr_data or not time_data or len(hr_data) != len(time_data):
-        return None, "no_data"
+    except _RateLimitStop:
+        raise
+    except Exception:
+        return None, None
+    hr_data = (s.get("heartrate") or {}).get("data") or []
+    time_data = (s.get("time") or {}).get("data") or []
+    if not hr_data or len(hr_data) != len(time_data):
+        return None, None
+    return time_data, hr_data
+
+
+def _zones_from_samples(time_data, hr_data, zones):
+    """Seconds in Z1..Z5; a sample counts for the time since the one before (first: 1 s)."""
     zone_secs = {1: 0, 2: 0, 3: 0, 4: 0, 5: 0}
     for i, hr in enumerate(hr_data):
         dt = (time_data[i] - time_data[i - 1]) if i > 0 else 1
         z = _zone_for_hr(hr, zones)
         zone_secs[z] = zone_secs.get(z, 0) + dt
-    return zone_secs, "streams"
+    return zone_secs
+
+
+def _compute_zones_from_streams(activity_id, zones):
+    """Fetch the HR stream and compute seconds-per-zone."""
+    try:
+        t, hr = _fetch_hr_stream(activity_id)
+    except _RateLimitStop:
+        return None, "failed"
+    if not hr:
+        return None, "no_data"
+    return _zones_from_samples(t, hr, zones), "streams"
+
+
+def _start_ts(row):
+    import datetime as dt
+    try:
+        return dt.datetime.fromisoformat(row["start"].replace("Z", "+00:00")).timestamp()
+    except Exception:
+        return None
+
+
+def _store_hr_stream(c, workout_id, start_ts, time_data, hr_data):
+    """Keep the activity's heart rate as absolute samples in ext_hr (replacing any earlier copy)."""
+    c.execute("DELETE FROM ext_hr WHERE source='strava' AND workout_id=?", (workout_id,))
+    c.executemany("INSERT OR REPLACE INTO ext_hr(ts, hr, source, workout_id) VALUES(?,?,?,?)",
+                  [(start_ts + t, int(h), "strava", workout_id)
+                   for t, h in zip(time_data, hr_data) if h and 25 <= h <= 240])
+
+
+def _watermark(c):
+    """Unix time to list activities after. The newest activity this sync fetched itself; else,
+    when only the one-time connector import is there (no heart rate), from a day before its oldest
+    activity, so those get their heart rate; else full history."""
+    import datetime as dt
+    def ts(s):
+        try:
+            return dt.datetime.fromisoformat(s.replace("Z", "+00:00")).timestamp()
+        except Exception:
+            return None
+    r = c.execute("SELECT start FROM api_workout WHERE source='strava' AND raw NOT LIKE '%imported_via%' "
+                  "ORDER BY start DESC LIMIT 1").fetchone()
+    if r and r[0] and ts(r[0]) is not None:
+        return ts(r[0]) - 1
+    r = c.execute("SELECT MIN(start) FROM api_workout WHERE source='strava' AND raw LIKE '%imported_via%'").fetchone()
+    if r and r[0] and ts(r[0]) is not None:
+        # connector rows carry local time without a zone: a day's margin covers any offset
+        return ts(r[0]) - 86400
+    return 0
 
 
 def _store_workout_zones(c, workout_id, zone_secs, method):
@@ -256,17 +312,7 @@ def sync():
         return
     c = db.connect()
     try:
-        # Determine watermark: newest Strava workout start time in DB
-        r = c.execute("SELECT start FROM api_workout WHERE source='strava' "
-                      "ORDER BY start DESC LIMIT 1").fetchone()
-        if r and r[0]:
-            import datetime as dt
-            try:
-                after_ts = dt.datetime.fromisoformat(r[0].replace("Z", "+00:00")).timestamp() - 1
-            except Exception:
-                after_ts = 0
-        else:
-            after_ts = 0  # full history
+        after_ts = _watermark(c)
 
         # Refresh zones on every sync
         try:
@@ -280,44 +326,34 @@ def sync():
             zones_json = _latest_zones(c)
         hr_zones = _hr_zones_from_strava(zones_json) if zones_json else []
 
-        counts = {"synced": 0, "zones_api": 0, "zones_streams": 0}
+        counts = {"synced": 0, "zones_api": 0, "zones_streams": 0, "hr_streams": 0}
         try:
             for a in _activities_after(after_ts):
                 row = _map_activity(a)
-                db.upsert(c, "api_workout", row)
-                counts["synced"] += 1
                 workout_id = row["id"]
                 strava_id = a["id"]
-
-                # Fetch time-in-zone from Strava (premium)
-                zone_data = _fetch_activity_zones(strava_id)
-                stored = False
-                if zone_data:
-                    for section in zone_data:
-                        if section.get("type") == "heartrate":
-                            distribution = section.get("distribution_buckets", [])
-                            if distribution:
-                                zone_secs = {}
-                                for i, bucket in enumerate(distribution, 1):
-                                    zone_secs[i] = bucket.get("time", 0)
-                                _store_workout_zones(c, workout_id, zone_secs, "api")
-                                counts["zones_api"] += 1
-                                stored = True
-                                break
-
-                # Fall back to streams + local zone computation
-                if not stored and hr_zones:
-                    zone_secs, method = _compute_zones_from_streams(strava_id, hr_zones)
-                    if zone_secs:
-                        _store_workout_zones(c, workout_id, zone_secs, method)
+                # One call per activity with a heart-rate sensor: the stream gives the samples
+                # (kept for Strain's gaps) and the zones. Fetched before the row is saved, so a
+                # rate limit here leaves the watermark where it was and the next run retries.
+                t, hr = _fetch_hr_stream(strava_id) if a.get("has_heartrate") else (None, None)
+                db.upsert(c, "api_workout", row)
+                counts["synced"] += 1
+                if hr:
+                    st = _start_ts(row)
+                    if st is not None:
+                        _store_hr_stream(c, workout_id, st, t, hr)
+                        counts["hr_streams"] += 1
+                    if hr_zones:
+                        _store_workout_zones(c, workout_id, _zones_from_samples(t, hr, hr_zones), "streams")
                         counts["zones_streams"] += 1
+                c.commit()
 
         except _RateLimitStop:
             print("Strava rate limit reached mid-sync; saving progress.")
 
         c.commit()
         print(f"Strava sync complete: {counts['synced']} activities, "
-              f"{counts['zones_api']} zone-api, {counts['zones_streams']} zone-streams")
+              f"{counts['hr_streams']} with heart rate, {counts['zones_streams']} with zones")
     finally:
         c.close()
 

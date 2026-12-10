@@ -284,6 +284,27 @@ class Generic(Base):
         self.assertGreater(abs(w), abs(s) + abs(b))
         self.assertTrue(34 <= a <= 99)                                # a usual night isn't red
 
+    def test_workout_hr_fills_strap_gaps_only(self):
+        a, b = at("2026-11-19", 10), at("2026-11-19", 11)
+        self.hr(a, a + 1800, 70)                                       # strap on for the first half
+        self.c.executemany("INSERT INTO ext_hr(ts,hr,source,workout_id) VALUES(?,?,?,?)",
+                           [(float(t), 150, "strava", "strava:1") for t in range(int(a), int(b), 5)])
+        self.c.commit()
+        z = scores.heart_zones(self.c, a, b, rest=60, top=190)
+        self.assertAlmostEqual(z["recorded_s"], 3600, delta=60)        # the run covers the gap
+        self.assertAlmostEqual(z["from_workouts_s"], 1800, delta=60)   # and only the gap
+        self.assertGreater(sum(z["mins"][1:]), 25)                     # its 150 bpm counts as effort
+        strap_only = scores.heart_zones(self.c, a, a + 1800, rest=60, top=190)
+        self.assertEqual(strap_only["from_workouts_s"], 0)             # strap wins where it has data
+        self.assertLess(sum(strap_only["mins"][1:]), 1)
+
+    def test_workout_hr_does_not_raise_max_hr(self):
+        a = at("2026-11-19", 10)
+        self.c.executemany("INSERT INTO ext_hr(ts,hr,source,workout_id) VALUES(?,?,?,?)",
+                           [(float(t), 205, "strava", "strava:2") for t in range(int(a), int(a) + 120)])
+        self.c.commit()
+        self.assertIsNone(scores.heart_zones(self.c, a, a + 120, rest=60, top=190)["sustained_over_max"])
+
     def test_degenerate_sleep_and_hr_bounds_do_not_crash(self):
         import sleep
         self.c.execute(sleep.SCHEMA)

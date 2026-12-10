@@ -79,7 +79,7 @@ Run:  python scores.py              # update recent days, print them
       python scores.py which        # which model this install uses, and why
       python scores.py 2026-11-19   # one day
 """
-import calendar, hashlib, json, math, sys, time
+import calendar, hashlib, json, math, sqlite3, sys, time
 import db, energy, learn, metrics
 
 OWNER = "v1"            # fitted on the owner's WHOOP archive; the default only on that archive
@@ -469,27 +469,53 @@ def personalise(c, date, m):
 
 
 # ---------------- strain ----------------
+EXT_GAP_S = 30          # a workout sample counts only if the strap has nothing this close to it
+EXT_STEP_MAX_S = 10     # a workout sample stands for at most this many seconds (streams thin out)
+
+
+def hr_samples(c, a, b):
+    """Heart-rate samples for [a, b) as (ts, hr, step cap in seconds): the strap's, plus a
+    workout's (Strava stream, ext_hr) wherever the strap recorded nothing within EXT_GAP_S,
+    e.g. a run with a watch while the strap was off. Sorted by time."""
+    strap = [(r["ts"], r["hr"], 1.0) for r in
+             c.execute("SELECT ts, hr FROM ble_hr WHERE ts >= ? AND ts < ? AND hr > 0 ORDER BY ts", (a, b))]
+    try:
+        ext = c.execute("SELECT ts, hr FROM ext_hr WHERE ts >= ? AND ts < ? AND hr > 0 ORDER BY ts",
+                        (a, b)).fetchall()
+    except sqlite3.OperationalError:            # a database from before ext_hr
+        ext = []
+    if not ext:
+        return strap
+    have = {int(t // EXT_GAP_S) for t, _, _ in strap}
+    near = lambda t: any(int(t // EXT_GAP_S) + k in have for k in (-1, 0, 1))
+    fill = [(r["ts"], r["hr"], EXT_STEP_MAX_S) for r in ext if not near(r["ts"])]
+    return sorted(strap + fill)
+
+
 def heart_zones(c, a, b, rest, top):
     """Minutes in WHOOP zones 0..5 for [a, b), plus minutes under zone 0, recorded seconds,
-    average and highest heart rate. Seconds further than a minute apart are a gap."""
-    rows = c.execute("SELECT ts, hr FROM ble_hr WHERE ts >= ? AND ts < ? AND hr > 0 ORDER BY ts",
-                     (a, b)).fetchall()
-    mins, rec, tot, hi, prev = [0.0] * 6, 0.0, 0.0, 0, None
+    average and highest heart rate. Seconds further than a minute apart are a gap. Uses the
+    strap, with a workout's own heart rate filling the strap's gaps (hr_samples)."""
+    rows = hr_samples(c, a, b)
+    mins, rec, tot, hi, prev, ext_s = [0.0] * 6, 0.0, 0.0, 0, None, 0.0
     run = []                                   # for "sustained": 10 s in a row at or over max
     span = max(1.0, top - rest)
-    for r in rows:
-        dt = min(r["ts"] - prev, 1.0) if prev is not None and r["ts"] - prev < 60 else 1.0
-        prev = r["ts"]
-        v = (r["hr"] - rest) / span
+    for ts, hr, cap in rows:
+        dt = min(ts - prev, cap) if prev is not None and ts - prev < 60 else 1.0
+        prev = ts
+        v = (hr - rest) / span
         z = 0 if v < 0.5 else min(5, int((v - 0.5) * 10) + 1)
         mins[z] += dt / 60
         rec += dt
-        tot += r["hr"] * dt
-        run = run + [r["hr"]] if r["hr"] >= top else []
+        tot += hr * dt
+        if cap > 1.0:
+            ext_s += dt
+        run = run + [hr] if hr >= top and cap == 1.0 else []    # only the strap raises max HR
         if len(run) >= 10:
             hi = max(hi, min(run))
     return {"mins": mins, "recorded_s": rec, "avg": tot / rec if rec else None,
-            "max": max((r["hr"] for r in rows), default=None), "sustained_over_max": hi or None}
+            "max": max((hr for _, hr, _ in rows), default=None), "sustained_over_max": hi or None,
+            "from_workouts_s": ext_s}
 
 
 def day_window(c, date, now=None):
@@ -528,6 +554,7 @@ def strain(c, date, rest, m, now=None):
            "zones_min": [round(x, 1) for x in z["mins"]]}
     return {"value": value, "ok": ok, "why": why, "row": row,
             "inputs": {"rest": rest, "max_hr": top, "coverage": round(cover, 3), "load": round(load, 1),
+                       "from_workouts_min": round(z["from_workouts_s"] / 60, 1),
                        "ongoing": ongoing, **({"max_hr_from": m["max_hr_from"]} if "max_hr_from" in m else {})}}
 
 
