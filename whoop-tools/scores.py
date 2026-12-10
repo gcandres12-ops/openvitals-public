@@ -744,8 +744,11 @@ def for_app(c, version=None, limit=400):
         row.update(est=version, est_date=r["date"], basis=(json.loads(r["inputs"] or "{}") or {}).get("basis"))
         out[target].append(row)
     # the last two weeks' held-back estimates, so the app can say why a day has no score
-    out["held"] = [{"date": r["date"], "kind": r["kind"], "why": r["why"]} for r in c.execute(
-        "SELECT date, kind, why FROM estimates WHERE version=? AND ok=0 AND date >= ? ORDER BY date DESC",
+    # A day still going is held back only because it isn't over: its strain so far goes with it.
+    out["held"] = [{"date": r["date"], "kind": r["kind"], "why": r["why"],
+                    "so_far": r["value"] if r["kind"] == "strain" and (json.loads(r["inputs"] or "{}") or {}).get("ongoing") else None}
+                   for r in c.execute(
+        "SELECT date, kind, why, value, inputs FROM estimates WHERE version=? AND ok=0 AND date >= ? ORDER BY date DESC",
         (version, learn._date(time.time() - 14 * 86400)))]
     return out
 

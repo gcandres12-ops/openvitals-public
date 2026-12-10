@@ -350,7 +350,7 @@ async function summary(env, url) {
     DB.prepare("SELECT MIN(created_at) a, MAX(created_at) b FROM api_recovery"),
     // only the estimates that passed their checks, of the version the Mac says is current
     // HISTORY days of each kind; the held-back ones of the last two weeks don't count against it
-    DB.prepare("SELECT date, kind, version, ok, why, row, inputs FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY kind, ok ORDER BY date DESC) rn FROM estimates WHERE version = (SELECT value FROM meta WHERE key = 'scores_version') AND (ok = 1 OR date >= date('now', '-14 days'))) WHERE ok = 0 OR rn <= ? ORDER BY date DESC").bind(HISTORY),
+    DB.prepare("SELECT date, kind, version, value, ok, why, row, inputs FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY kind, ok ORDER BY date DESC) rn FROM estimates WHERE version = (SELECT value FROM meta WHERE key = 'scores_version') AND (ok = 1 OR date >= date('now', '-14 days'))) WHERE ok = 0 OR rn <= ? ORDER BY date DESC").bind(HISTORY),
   ]);
   const m = Object.fromEntries(meta.results.map((r) => [r.key, r.value]));
   // how you slept (sleep.py on the Mac); the table appears with the first push that has a night
@@ -413,7 +413,12 @@ function estimates(rows) {
   const out = { recovery: [], sleep: [], cycle: [], held: [] };
   const to = { recovery: "recovery", sleep: "sleep", strain: "cycle" };
   for (const r of rows) {
-    if (!r.ok) { out.held.push({ date: r.date, kind: r.kind, why: r.why }); continue; }
+    if (!r.ok) {
+      let ongoing = false;
+      try { ongoing = !!JSON.parse(r.inputs || "{}").ongoing; } catch { /* ignore */ }
+      out.held.push({ date: r.date, kind: r.kind, why: r.why, so_far: r.kind === "strain" && ongoing ? r.value : null });
+      continue;
+    }
     let row, inputs;
     try { row = JSON.parse(r.row); inputs = JSON.parse(r.inputs || "{}"); } catch { continue; }
     if (to[r.kind]) out[to[r.kind]].push({ ...row, est: r.version, est_date: r.date, basis: inputs.basis ?? null });

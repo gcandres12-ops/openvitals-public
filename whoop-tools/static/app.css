@@ -318,6 +318,7 @@ svg { flex: none; }
 body[data-period="today"] [data-scope="archive"],
 body[data-period="archive"] [data-scope="today"] { display: none; }
 body[data-period="archive"] #device { display: none; }
+body[data-period="archive"][data-day-today] .section .title::after { content: "Today"; }
 body[data-period="archive"] .section .title::after { content: "Archive"; margin-left: 8px; font-size: 0.75rem; font-weight: 400; color: var(--archive); }
 
 /* ───────── Segmented control ───────── */

@@ -1053,6 +1053,9 @@
     document.querySelectorAll("[data-archive-label]").forEach((n) => { n.textContent = t ? dFull.format(t) : "Archive"; });
     document.querySelectorAll("[data-archive-day]").forEach((n) => { n.textContent = t ? dDayFull.format(t) : "Day"; });
     const isToday = ADATE === ymd(Date.now());
+    document.body.toggleAttribute("data-day-today", isToday);
+    const meta = document.querySelector("#overview-h + .section__meta");
+    if (meta) meta.textContent = isToday ? "From your strap, so far today" : "WHOOP's scores, or strap estimates where marked";
     if (t) $("#arch-title").textContent = `${isToday ? "Today" : "Archive"} · ${dDayFull.format(t)}`;
     $("#arch-text").textContent = isToday
       ? "Today's scores from your strap. Strain is final once the day ends; recovery starts once it knows your usual nights."
@@ -1250,8 +1253,12 @@
     $("#gl-hint").textContent = dDayFull.format(start);
     const tile = (label, val, unit, sub) => `<div class="glance__tile"><p class="glance__label">${label}</p><p class="glance__val">${val}<small>${unit}</small></p><p class="glance__sub">${sub}</p></div>`;
     const asleep = slp ? (slp.total_in_bed_ms || 0) - (slp.total_awake_ms || 0) : null;
+    // today: the strain held back only because the day isn't over is shown as "so far"
+    const soFar = cyc ? null : DATA?.estimates?.held?.find((h) => h.date === ADATE && h.kind === "strain")?.so_far ?? null;
     host.innerHTML = [
-      tile("Day strain", fmt(cyc?.strain, 1), "/ 21", cyc?.avg_hr ? `avg ${fmt(cyc.avg_hr)} · max ${fmt(cyc.max_hr)} bpm${cyc.est ? " · estimate" : ""}` : heldWhy("strain") ? `Held back: ${esc(heldWhy("strain"))}` : "&nbsp;"),
+      soFar != null
+        ? tile("Strain so far", fmt(soFar, 1), "/ 21", "today until now · final when the day ends")
+        : tile("Day strain", fmt(cyc?.strain, 1), "/ 21", cyc?.avg_hr ? `avg ${fmt(cyc.avg_hr)} · max ${fmt(cyc.max_hr)} bpm${cyc.est ? " · estimate" : ""}` : heldWhy("strain") ? `Held back: ${esc(heldWhy("strain"))}` : "&nbsp;"),
       tile("Sleep", slp ? hm(asleep) : "—", "", slp ? `${fmtU(slp.sleep_perf, "% performance")}${slp.est ? " · estimate" : ""}` : heldWhy("sleep") ? `Held back: ${esc(heldWhy("sleep"))}` : "No sleep scored"),
       tile("Energy", cyc?.kilojoule ? fmt(cyc.kilojoule / 4.184) : "—", "kcal", energySub(cyc)),
       tile("Workouts", String(wos.length), wos.length === 1 ? "session" : "sessions", wos.length ? esc(wos.map((w) => titleCase(w.sport_name)).join(", ")) : "Rest day"),
