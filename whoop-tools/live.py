@@ -27,24 +27,40 @@ async def stream_once(c):
         print("LIVE connected:", addr)
         await w.init(); await asyncio.sleep(0.8)
 
-        def rt(r):
+        def _write_hr(hr, rr, rtc=None):
             try:
                 now = time.time()
-                rr = [x for x in r["rr_ms"] if x]
-                if r["hr"] > 0:        # 0 = off the wrist: not a heart rate
+                if hr > 0:
                     c.execute("INSERT OR REPLACE INTO ble_hr(ts,hr,rr_ms) VALUES(?,?,?)",
-                              (now, r["hr"], " ".join(map(str, rr))))
-                db.set_state(c, "live_hr_now", json.dumps({"hr": r["hr"], "rr_ms": rr,
-                                                           "ts": now, "rtc": r["ts"]}))
+                              (now, hr, " ".join(map(str, rr))))
+                db.set_state(c, "live_hr_now", json.dumps({"hr": hr, "rr_ms": rr,
+                                                           "ts": now, "rtc": rtc}))
                 c.commit()
-                print(f"\rLIVE  {r['hr']:3d} bpm   RR {rr}      ", end="", flush=True)
+                print(f"\rLIVE  {hr:3d} bpm   RR {rr}      ", end="", flush=True)
             except Exception as ex:
                 print("\nlive write error:", ex)
+
+        def rt(r):
+            _write_hr(r["hr"], [x for x in r["rr_ms"] if x], r["ts"])
+
+        def on_ev(eid, inner):
+            # event #32 (0x20): firmware ≥ h17 delivers realtime HR here instead of T_REALTIME
+            # inner[3:] layout: [00][ts u32 LE][subsec u16][0x20][00 01 02][counter][hr][...]
+            if eid == 0x20 and len(inner) >= 16:
+                hr = inner[15]       # offset 12 in inner[3:] = offset 15 in inner
+                if 30 <= hr <= 220:
+                    _write_hr(hr, [])
+
         w.on_realtime = rt
+        w.on_event = on_ev
         await w.hr_broadcast(True)
         await w.realtime(True)
+        keepalive = 0
         while not _stop and w.client.is_connected:
             await asyncio.sleep(1)
+            keepalive += 1
+            if keepalive % 20 == 0:   # re-arm before the strap auto-disables realtime at ~30s
+                await w.realtime(True)
         try:
             await w.realtime(False)
         except Exception:
@@ -65,7 +81,7 @@ async def main():
             try:
                 await stream_once(c)
             except Exception as ex:
-                print("\nlink error, reconnecting in 5s:", ex)
+                print(f"\nlink error, reconnecting in 5s: {ex}")
             if not _stop:
                 db.set_state(c, "live_hr_now", json.dumps({"hr": None, "ts": time.time()}))
                 await asyncio.sleep(5)
