@@ -53,7 +53,7 @@ async function startSession(env, location = "/") {
 
 // ───────── Pages: sign in and "add a passkey", in the app's own design ─────────
 // Same system as static/app.css: Inter, Radix gray, hairlines instead of shadows,
-// the smiley mark, dark by default, light when the app's theme toggle says so.
+// no logo for now, dark by default, light when the app's theme toggle says so.
 
 const SHELL = (title, body, script = "") => `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -109,7 +109,7 @@ ${script ? `<script>${CLIENT_HELPERS}${script}</script>` : ""}
 </body></html>`;
 
 const KEY_ICON = `<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="6.5" cy="10" r="3.5"/><path d="M10 10h7.5M14.5 10v2.5M17 10v2"/></svg>`;
-const BRAND = (title, lede) => `<div class="brand"><img src="/static/smiley.png" alt="" width="40" height="40"><div><h1>${title}</h1><p class="lede">${lede}</p></div></div>`;
+const BRAND = (title, lede) => `<div class="brand"><div><h1>${title}</h1><p class="lede">${lede}</p></div></div>`;   // logo to come
 
 // Runs in the browser: base64url <-> bytes, and JSON POST.
 const CLIENT_HELPERS = `

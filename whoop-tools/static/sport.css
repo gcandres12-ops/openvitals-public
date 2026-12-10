@@ -703,3 +703,58 @@ body[data-page="device"] .notice--archive, body[data-page="device"] .period { di
 body[data-view="dash"] .notice--archive, body[data-view="dash"] .topbar__title { display: none; }
 body[data-view="dash"] .topbar__inner { justify-content: flex-end; }
 body[data-view="dash"] .section .title::after { content: none !important; }
+
+/* ═════════════════════════════════════════════════════════════
+   Top bar instead of the sidebar: "Vitals" on the left, the pages in a row, the date
+   picker and theme on the right. The phone keeps its own top strip and bottom tab bar.
+   ═════════════════════════════════════════════════════════════ */
+.side__foot, .patient, .nav__label, .brand__tag, .brand__mark { display: none !important; }
+.home__me { align-items: center; }
+.home__sync { width: auto; margin: 0; }
+.home__syncmsg { min-height: 0; margin: 4px 0 0; text-align: right; }
+.home__syncmsg:empty { display: none; }
+
+@media (min-width: 761px) {
+  .shell { grid-template-columns: 1fr; }
+  .side {
+    position: sticky; top: 0; z-index: 30; height: 64px;
+    flex-direction: row; align-items: center; gap: 32px;
+    padding: 0 max(32px, calc((100vw - var(--page-max)) / 2 + 32px));
+    border-right: 0; border-bottom: 1px solid var(--border);
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  }
+  .brand { order: 0; flex-direction: row; align-items: center; gap: 0; }
+  .brand__text { flex-direction: row; }
+  .brand__name { font-size: 1.375rem; letter-spacing: -0.02em; text-transform: uppercase; }
+  .nav { order: 1; flex-direction: row; align-items: center; gap: 4px; margin: 0; overflow-x: auto; scrollbar-width: none; }
+  .nav a { margin-left: 0; height: 34px; padding: 0 12px; white-space: nowrap; }
+  .nav a[aria-current="true"]::before { left: 12px; right: 12px; top: auto; bottom: -15px; width: auto; height: 2px; border-radius: 2px; }
+  .nav a[aria-current="true"] { background: none; }
+  .side__tools { order: 3; display: flex; align-items: center; margin-left: auto; }
+  .side .side__period { order: 2; display: none; margin-left: auto; }
+  body[data-view="dash"] .side .side__period { display: inline-flex; }
+  body[data-view="dash"] .side__tools { margin-left: 0; }
+  .side__theme {
+    display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid var(--border);
+    border-radius: var(--radius-sm); background: none; color: var(--text-2); cursor: pointer;
+  }
+  .side__theme svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .side__theme .i-moon { display: none; }
+  :root[data-theme="light"] .side__theme .i-sun { display: none; }
+  :root[data-theme="light"] .side__theme .i-moon { display: block; }
+  .topbar { display: none !important; }
+  html { scroll-padding-top: 80px; }
+}
+@media (hover: hover) and (min-width: 761px) {
+  .nav a:hover, .nav a[aria-current="true"]:hover { background: var(--surface-2); }
+  .side__theme:hover { color: var(--text); background: var(--surface-2); }
+}
+
+/* Phone: the name where the smiley was */
+@media (max-width: 760px) {
+  .brand__text { display: flex; }
+  .brand__name { font-size: 1.25rem; text-transform: uppercase; letter-spacing: -0.02em; }
+  .home__sync span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .home__sync { width: 36px; padding: 0; justify-content: center; }
+}
