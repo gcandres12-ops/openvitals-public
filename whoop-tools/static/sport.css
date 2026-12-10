@@ -475,3 +475,21 @@ body[data-view="home"] .hv { display: none; }
 .sleep__strip span[data-s="a"], .sleep__key [data-s="a"]::before { background: var(--stage-awake); }
 .stagebar { height: 8px; border-radius: 4px; }
 .stagelist .v { font-family: var(--num); font-weight: 700; }
+
+/* Workouts: plain icons and source tags, condensed numbers, zone bars on the zone colours */
+.activity__icon { --c: var(--text-2) !important; color: var(--text-2); }
+.src-badge, .src-whoop, .src-strava, .src-manual, .src-import {
+  background: transparent; color: var(--text-3); border: 1px solid var(--border-strong);
+  font-family: var(--mono); font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; }
+.wo-table td.num, td.num { font-family: var(--num); font-weight: 700; font-variant-numeric: tabular-nums; }
+td.num .muted { font-family: var(--mono); font-weight: 400; font-size: 0.75rem; }
+.zo-seg-1 { background: var(--zone-1); } .zo-seg-2 { background: var(--zone-2); } .zo-seg-3 { background: var(--zone-3); }
+.zo-seg-4 { background: var(--zone-4); } .zo-seg-5 { background: var(--zone-5); }
+
+/* Buttons and forms: no glow */
+.btn--primary:hover { box-shadow: none; }
+.form-err, .btn-danger { color: var(--low); } .btn-danger { border-color: var(--low); }
+.form-warn { color: var(--fair); }
+.zone__name { white-space: nowrap; }
+.zone__name small { margin-left: 4px; }
+@media (max-width: 760px) { .zone { grid-template-columns: 104px 1fr 52px; gap: 10px; } }
