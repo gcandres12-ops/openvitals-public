@@ -457,6 +457,20 @@ async function live(env) {
   return { live: fresh, hr: cur.hr ?? null, rr_ms: cur.rr_ms || [], ts: cur.ts ?? null, age: cur.ts ? Math.round((now - cur.ts) * 10) / 10 : null, recent: recent.results.reverse() };
 }
 
+// Home screen and training load: the Mac computes them (home.py, training.py) and cloud_sync.py
+// pushes them as JSON into meta every few minutes. Home's live heart rate is refreshed here.
+async function snapshot(env, key, withLive) {
+  await ensureSchema(env);
+  const r = await env.DB.prepare("SELECT value FROM meta WHERE key=?").bind(key).first();
+  if (!r?.value) return { error: "not synced yet" };
+  const out = JSON.parse(r.value);
+  if (withLive) {
+    const l = await live(env);
+    out.live = { hr: l.live ? l.hr : null, fresh: l.live };
+  }
+  return out;
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
@@ -519,6 +533,10 @@ export default {
 
     if (path === "/api/summary") return json(await summary(env, url));
     if (path === "/api/live") return json(await live(env));
+    if (path === "/api/home" || path === "/api/training") {
+      const snap = await snapshot(env, path === "/api/home" ? "home_json" : "training_json", path === "/api/home");
+      return json(snap, snap.error ? 404 : 200);
+    }
     if (path === "/api/sync") {
       if (req.method === "POST") return json({ error: "The phone can't reach your strap. Your Mac syncs every few minutes; open the dashboard on the Mac to resync now." }, 409);
       return json({ running: false, ok: null, log: [], cloud: true });

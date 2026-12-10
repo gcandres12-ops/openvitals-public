@@ -232,6 +232,14 @@ def main(fast=False):
         counts = {t: c.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in ("api_recovery", "api_sleep", "api_cycle", "api_workout", "ble_hr", "ble_raw")}
         meta.append({"key": "local_counts", "value": json.dumps(counts)})
         meta.append({"key": "coverage", "value": json.dumps(metrics.coverage_days(c, 7))})   # Device page
+        # Home screen and training load, computed here so the cloud app shows the same numbers
+        try:
+            import home, readiness, training
+            meta.append({"key": "home_json", "value": json.dumps(home.summary(c), default=str)})
+            meta.append({"key": "training_json", "value": json.dumps(
+                {"load": training.summary(c), "readiness": readiness.evaluate(c)}, default=str)})
+        except Exception as ex:
+            print("home snapshot error:", ex)
         d1.upsert("meta", "key,value", meta)
         c.commit()
         print("cloud sync complete:", ", ".join(f"{k} {v}" for k, v in pushed.items()), f"-> D1 {dbid[:8]}…")
