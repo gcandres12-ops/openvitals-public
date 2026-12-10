@@ -493,3 +493,13 @@ td.num .muted { font-family: var(--mono); font-weight: 400; font-size: 0.75rem; 
 .zone__name { white-space: nowrap; }
 .zone__name small { margin-left: 4px; }
 @media (max-width: 760px) { .zone { grid-template-columns: 104px 1fr 52px; gap: 10px; } }
+
+/* Heart view: flat backdrop and panels, units in mono beside condensed numbers */
+.hv__stage { background: var(--bg); }
+.hv__pulse, .hv__timeline { background: var(--surface); border-color: transparent; border-radius: 16px;
+  -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root[data-theme="light"] .hv__pulse, :root[data-theme="light"] .hv__timeline { border-color: var(--border); }
+.co__num small, .hv-card__num small { font-family: var(--mono); font-weight: 500; font-size: 0.8125rem; letter-spacing: 0; margin-left: 4px; color: var(--text-3); }
+.co__tag { font-size: 0.8125rem; }
+.ld__line { stroke: var(--border); }
+.hv-mode[aria-checked="true"], .hv-mode[aria-pressed="true"] { background: var(--surface-3); color: var(--text); }
