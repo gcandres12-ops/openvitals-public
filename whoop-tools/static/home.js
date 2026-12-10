@@ -1,7 +1,9 @@
-/* Home: Sleep, Recovery and Strain dials, health monitor, my day, training load. Reads /api/home and /api/training. */
+/* Home: Sleep, Recovery and Strain dials, today (hours slept, workouts with strain) and last night's vitals. Reads /api/home.
+   The live heart rate and Stress cards are drawn by app.js and stress.js. */
 (() => {
   const $ = (s, r = document) => r.querySelector(s);
   const C = 2 * Math.PI * 50;
+  const esc = (x) => String(x ?? "").replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
   const fmt = (v, d = 0) => (v == null ? "—" : Number(v).toLocaleString(undefined, { maximumFractionDigits: d, minimumFractionDigits: d }));
   const hshort = (ms) => { const m = Math.round(ms / 60000); return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}`; };
   // "learning your usual: 0 of 3 strap nights" → "Learning: 0 of 3 nights"
@@ -48,56 +50,51 @@
     });
     $("#home-dial-note").textContent = "Scores are estimated on this Mac from your strap's raw heart rate, not by WHOOP.";
 
-    const live = h.live.fresh && h.live.hr;
-    $("#hm-hr").textContent = live ? h.live.hr : "—";
-    $("#hm-hr-sub").textContent = live ? "Live from the strap" : h.today.avg ? `Today ${h.today.min}–${h.today.max} bpm` : "Strap not streaming";
-    document.querySelector(".tile--hr").toggleAttribute("data-live", !!live);
-    $("#hm-rhr").textContent = fmt(h.night?.rhr);
-    $("#hm-hrv").textContent = fmt(h.night?.hrv);
-    $("#hm-bat").textContent = fmt(h.battery);
+    // Hours slept: the asleep time against what you needed
+    $("#md-sleep").textContent = S.asleep_ms ? hm(S.asleep_ms) : "—";
+    $("#md-sleep-sub").textContent = S.asleep_ms
+      ? `of ${hm(S.need_ms)} needed${S.start ? ` · ${tShort.format(new Date(S.start))}–${tShort.format(new Date(S.end))}` : ""}`
+      : "Wear the strap to bed and last night shows here.";
 
-    $("#md-sleep").textContent = h.night ? h.night.headline.replace(/^You slept /, "").replace(/\.$/, "") : "—";
-    $("#md-sleep-sub").textContent = h.night ? h.night.detail : "Wear the strap to bed and last night shows here.";
-    $("#md-acts").innerHTML = h.workouts.length ? h.workouts.map((w) => {
-      const s = new Date(w.start), mins = w.end ? Math.round((new Date(w.end) - s) / 60000) : null;
+    // Today's workouts, each with the strain it built up
+    const acts = h.today_workouts || [];
+    $("#md-acts").innerHTML = acts.length ? acts.map((w) => {
+      const s = new Date(w.start), mins = w.secs ? Math.round(w.secs / 60) : null;
       const km = w.distance_m ? `${fmt(w.distance_m / 1000, 1)} km` : "";
       const dur = mins ? (mins >= 60 ? `${Math.floor(mins / 60)} h ${mins % 60} min` : `${mins} min`) : "";
-      return `<li class="act" data-sport="${w.sport_name}"><span class="act__dot" aria-hidden="true"></span>
-        <span class="act__main"><span class="act__name">${SPORT[w.sport_name] || w.sport_name}</span><span class="act__when">${dDay.format(s)} · ${tShort.format(s)}</span></span>
-        <span class="act__stat">${[km, dur].filter(Boolean).join(" · ")}</span></li>`;
-    }).join("") : `<li class="act act--empty">No workouts yet</li>`;
+      return `<li class="act" data-sport="${esc(w.sport_name)}"><span class="act__dot" aria-hidden="true"></span>
+        <span class="act__main"><span class="act__name">${esc(w.name || SPORT[w.sport_name] || w.sport_name)}</span><span class="act__when">${tShort.format(s)} · ${[dur, km].filter(Boolean).join(" · ")}</span></span>
+        <span class="act__strain" title="Strain built up during this workout, estimated from heart rate"><b>${w.strain == null ? "—" : fmt(w.strain, 1)}</b><small>strain</small></span></li>`;
+    }).join("") : `<li class="act act--empty">No workouts yet today</li>`;
+
+    renderVitals(h.vitals);
   }
 
-  const ZONE = { easing: "fair", steady: "good", building: "fair", spike: "low" };
-  function renderLoad(d) {
-    const L = d?.load;
-    if (!L) return;
-    $("#mp-ratio").textContent = L.ratio == null ? "—" : fmt(L.ratio, 2);
-    $("#mp-chip").dataset.zone = ZONE[L.zone] || "none";
-    $("#mp-chip-text").textContent = L.zone_label;
-    $("#mp-sub").textContent = `${fmt(L.acute)} effort this week vs ${fmt(L.chronic)} a week on average`;
-    const pos = L.ratio == null ? null : Math.max(0, Math.min(1, (L.ratio - 0.5) / 1.5));
-    const mark = $("#mp-mark");
-    mark.hidden = pos == null;
-    if (pos != null) mark.style.left = `${(pos * 100).toFixed(1)}%`;
+  // Vitals from last night, each beside your usual once the strap knows it
+  function renderVitals(V) {
+    const el = $("#home-vitals");
+    if (!el || !V) return;
+    const vs = (v, u, unit, d = 0) => (v == null || u == null ? (V.usual_nights != null && u == null && v != null ? `Learning your usual · ${V.usual_nights} of 3 nights` : "") :
+      `${v - u >= 0 ? "+" : "−"}${fmt(Math.abs(v - u), d)} ${unit} vs usual ${fmt(u, d)}`);
+    const sk = V.skin_temp;
+    const row = (label, value, unit, sub, state) => `<div class="vital5"${state ? ` data-state="${state}"` : ""}><dt>${label}</dt>
+      <dd><span class="tile__num">${value}</span>${value !== "—" && unit ? `<small>${unit}</small>` : ""}</dd><p class="tile__sub">${sub || ""}</p></div>`;
+    el.innerHTML = [
+      row("Resting heart rate", fmt(V.rhr.value), "bpm", vs(V.rhr.value, V.rhr.usual, "bpm")),
+      row("HRV", fmt(V.hrv.value), "ms", vs(V.hrv.value, V.hrv.usual, "ms")),
+      row("Respiratory rate", fmt(V.resp_rate.value, 1), "rpm", V.resp_rate.value == null ? V.resp_rate.why : "breaths a minute asleep"),
+      row("Skin temperature", sk?.dev_c == null ? "—" : `${sk.dev_c >= 0 ? "+" : "−"}${fmt(Math.abs(sk.dev_c), 1)}`, "°C",
+        !sk ? "No night recorded" : sk.status === "ok" ? "vs your usual (approximate)" : sk.status === "learning" ? `Learning your usual · ${sk.nights} of 3 nights` : "Too little worn time asleep"),
+      row("Blood oxygen", "—", "%", V.spo2.why, "na"),
+    ].join("");
   }
 
   async function load() {
     try {
-      const [h, t] = await Promise.all([fetch("/api/home", { cache: "no-store" }), fetch("/api/training", { cache: "no-store" })]);
+      const h = await fetch("/api/home", { cache: "no-store" });
       if (h.ok) render(await h.json());
-      if (t.ok) renderLoad(await t.json());
     } catch { /* the Cloudflare copy has no /api/home: Home keeps its dashes */ }
   }
-
-  // Recovery opens the Day page on today, not on the last archive day.
-  document.getElementById("dial-recovery")?.addEventListener("click", (e) => {
-    const d = new Date(), k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    if (!window.VITALS?.setDate) return;          // let the link work as it is
-    e.preventDefault();
-    window.VITALS.setDate(k);
-    location.hash = "#overview";
-  });
 
   // The + button opens the Add workout form, whichever view is showing.
   const dlg = document.getElementById("wo-dialog");

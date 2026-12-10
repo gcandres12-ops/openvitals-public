@@ -558,6 +558,32 @@ def strain(c, date, rest, m, now=None):
                        "ongoing": ongoing, **({"max_hr_from": m["max_hr_from"]} if "max_hr_from" in m else {})}}
 
 
+def workout_strain(c, a, b, now=None):
+    """Strain built up during one workout [a, b): the day model's zone weights applied to the
+    workout's own minutes (strap, or the workout's heart rate where the strap had none), mapped
+    to 0-21 the same way. An estimate: the day model was fitted on whole days. None when under
+    half the workout has heart rate."""
+    b = min(b, now or time.time())
+    if b - a < 60:
+        return None
+    version = current(c)
+    base = get_model(c, version)
+    if base is None:
+        return None
+    date = learn._date(a)
+    m = personalise(c, date, base)["strain"]
+    u = learn.usual(c, date)
+    rest = u.get("rhr") or (u.get("then") or {}).get("rhr") or m.get("rest_default", 50.0)
+    z = heart_zones(c, a, b, rest, m["max_hr"])
+    if z["recorded_s"] < 0.5 * (b - a):
+        return None
+    w, (p0, p1) = m["weights"], m["zone0_share"]
+    share = min(1.0, max(0.0, p0 + p1 * ((z["avg"] or 70) - 70)))
+    load = sum(wi * mi for wi, mi in zip(w[1:], z["mins"][1:])) + w[0] * z["mins"][0] * share
+    return {"strain": round(strain_map(load, m), 1), "avg_hr": round(z["avg"]) if z["avg"] else None,
+            "max_hr": z["max"], "recorded_min": round(z["recorded_s"] / 60)}
+
+
 def add_energy(c, date, st, now=None, em=ENERGY_V1):
     """Put the day's energy (energy.py) into the strain estimate's row as kilojoule, or None with
     the reason in inputs["energy"]["why"]. The strain value and its ok/why are not touched."""

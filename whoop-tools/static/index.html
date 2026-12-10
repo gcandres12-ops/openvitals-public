@@ -26,15 +26,16 @@
 </script>
 <link rel="preload" href="/static/funnel-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/static/funnel-display.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/static/app.css?v=17">
-<link rel="stylesheet" href="/static/sport.css?v=17">
+<link rel="stylesheet" href="/static/app.css?v=18">
+<link rel="stylesheet" href="/static/sport.css?v=18">
 <script src="/static/chart.umd.js" defer></script>
-<script src="/static/app.js?v=17" defer></script>
-<script src="/static/heart.js?v=17" defer></script>
-<script src="/static/stress.js?v=17" defer></script>
-<script src="/static/training.js?v=17" defer></script>
-<script src="/static/home.js?v=17" defer></script>
-<script src="/static/insights.js?v=17" defer></script>
+<script src="/static/app.js?v=18" defer></script>
+<script src="/static/heart.js?v=18" defer></script>
+<script src="/static/stress.js?v=18" defer></script>
+<script src="/static/training.js?v=18" defer></script>
+<script src="/static/home.js?v=18" defer></script>
+<script src="/static/insights.js?v=18" defer></script>
+<script src="/static/sleep.js?v=18" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -68,14 +69,10 @@
 
     <nav class="nav" aria-label="Sections">
       <a href="#home" data-view="home"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 9 10 3.5 16.5 9v7.5h-4.5V12H8v4.5H3.5Z"/></svg>Home</a>
-      <a href="#today"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 6v4l2.5 1.5"/></svg>My Day</a>
       <a href="#insights" data-view="insights"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3" width="4" height="4" rx="1"/><rect x="8" y="3" width="4" height="4" rx="1"/><rect x="13" y="3" width="4" height="4" rx="1"/><rect x="3" y="8" width="4" height="4" rx="1"/><rect x="8" y="8" width="4" height="4" rx="1"/><rect x="3" y="13" width="4" height="4" rx="1"/></svg>Insights</a>
-      <a href="#heart" data-view="heart"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 16.5s-6-3.7-7.4-7.4C1.6 6.5 3.1 3.7 5.9 3.7c1.6 0 2.8.9 3.4 1.9h1.4c.6-1 1.8-1.9 3.4-1.9 2.8 0 4.3 2.8 3.3 5.4-1.4 3.7-7.4 7.4-7.4 7.4Z"/><path d="M4 10h3l1.2-2 2 4 1.3-2H16"/></svg>Health</a>
-      <p class="nav__label">My Dashboard <span class="nav__sub" data-archive-range></span></p>
-      <a href="#overview"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="14" height="13" rx="2.5"/><path d="M3 8h14M7 2.5v3M13 2.5v3"/></svg>Day</a>
-      <a href="#trends"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 14.5 7 9.5l3.5 3 7-8"/><path d="M13 4.5h4.5V9"/></svg>Trends</a>
       <a href="#sleep"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 12.2A7 7 0 0 1 7.8 3.5a7 7 0 1 0 8.7 8.7Z"/></svg>Sleep</a>
       <a href="#activity"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M11 2.5 4.5 11h5l-1 6.5L15.5 9h-5l.5-6.5Z"/></svg>Activity</a>
+      <a href="#trends"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 14.5 7 9.5l3.5 3 7-8"/><path d="M13 4.5h4.5V9"/></svg>Trends</a>
       <p class="nav__label">System</p>
       <a href="#device"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="6" y="2.5" width="8" height="15" rx="3"/><path d="M8.5 10h3"/></svg>Device</a>
     </nav>
@@ -114,7 +111,7 @@
           <span class="dial__name">Sleep</span>
           <span class="dial__sub" data-sub>—</span>
         </a>
-        <a class="dial" role="listitem" href="#overview" id="dial-recovery" data-metric="recovery">
+        <a class="dial" role="listitem" href="#trends" id="dial-recovery" data-metric="recovery">
           <span class="dial__ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="dial__track" cx="60" cy="60" r="50"/><circle class="dial__value" cx="60" cy="60" r="50" stroke-dasharray="0 400"/></svg>
             <span class="dial__num"><span data-v>—</span><small data-u>%</small></span></span>
           <span class="dial__name">Recovery</span>
@@ -129,38 +126,68 @@
       </div>
       <p class="home__fine" id="home-dial-note"></p>
 
-      <div class="home__grid">
-        <article class="card home__card" aria-labelledby="hm-h">
-          <header class="card__head"><h2 id="hm-h" class="card__title">Health monitor</h2><a class="home__more" href="#heart">Live heart</a></header>
-          <dl class="tiles">
-            <div class="tile tile--hr"><dt>Heart rate now</dt><dd><span class="tile__num" id="hm-hr">—</span><small>bpm</small></dd><p class="tile__sub" id="hm-hr-sub">—</p></div>
-            <div class="tile"><dt>Resting HR · last night</dt><dd><span class="tile__num" id="hm-rhr">—</span><small>bpm</small></dd></div>
-            <div class="tile"><dt>HRV · last night</dt><dd><span class="tile__num" id="hm-hrv">—</span><small>ms</small></dd></div>
-            <div class="tile"><dt>Strap battery</dt><dd><span class="tile__num" id="hm-bat">—</span><small>%</small></dd></div>
-          </dl>
-        </article>
-
-        <article class="card home__card" aria-labelledby="md-h">
-          <header class="card__head"><h2 id="md-h" class="card__title">My day</h2><a class="home__more" href="#today">Open My Day</a></header>
-          <div class="myday">
-            <div class="myday__night">
-              <p class="tile__label">Last night</p>
+      <div class="home__grid home__grid--2">
+            <article class="card card--monitor home__live" aria-labelledby="live-h">
+              <div class="monitor">
+                <header class="monitor__head">
+                  <h2 id="live-h" class="monitor__title">Heart rate · live</h2>
+                  <span class="monitor__src">Strap · BLE</span>
+                  <span class="pill" id="live-pill" data-state="off"><span class="pill__dot" aria-hidden="true"></span><span id="live-pill-text">Offline</span></span>
+                </header>
+                <div class="monitor__body">
+                  <div class="monitor__readout">
+                    <div class="bpm">
+                      <span class="bpm__num" id="live-hr">—</span><span class="bpm__unit">bpm</span>
+                      <span class="bpm__limits" aria-label="Display limits 40 to 180 bpm"><span>180</span><span>40</span></span>
+                    </div>
+                    <p class="monitor__note" id="live-note">Waiting for the strap</p>
+                    <dl class="mstats" id="live-stats">
+                      <div><dt>RR</dt><dd id="live-rr">—</dd></div>
+                      <div><dt>Min / Max</dt><dd id="live-range">—</dd></div>
+                      <div><dt>Avg</dt><dd id="live-avg">—</dd></div>
+                    </dl>
+                  </div>
+                  <div class="monitor__trace">
+                    <svg class="bpm__heart" id="heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 8 3.3 4.5 6.8 4.5c2 0 3.4 1.1 4.2 2.4h2c.8-1.3 2.2-2.4 4.2-2.4 3.5 0 5.4 3.5 4.1 6.8-1.8 4.6-9.3 9.2-9.3 9.2Z"/></svg>
+                    <canvas id="c-live" role="img" aria-label="Recent heart rate trace"></canvas>
+                  </div>
+                </div>
+              </div>
+            </article>
+        <article class="card home__card" aria-labelledby="td-h">
+          <header class="card__head"><h2 id="td-h" class="card__title">Today</h2><a class="home__more" href="#activity">All activity</a></header>
+          <div class="today2">
+            <div class="today2__sleep">
+              <p class="tile__label">Hours slept</p>
               <p class="myday__big" id="md-sleep">—</p>
               <p class="tile__sub" id="md-sleep-sub">—</p>
             </div>
-            <ul class="acts" id="md-acts" aria-label="Latest workouts"></ul>
+            <div>
+              <p class="tile__label">Activities today</p>
+              <ul class="acts acts--strain" id="md-acts" aria-label="Today's workouts with strain"></ul>
+            </div>
           </div>
         </article>
-
-        <article class="card home__card" aria-labelledby="mp-h">
-          <header class="card__head"><h2 id="mp-h" class="card__title">My plan · training load</h2><a class="home__more" href="#today">See load</a></header>
-          <div class="plan">
-            <p class="plan__big"><span id="mp-ratio">—</span><span class="status-chip" id="mp-chip" data-zone="none"><span class="status__icon" aria-hidden="true"></span><span id="mp-chip-text">—</span></span></p>
-            <p class="tile__sub" id="mp-sub">—</p>
-            <div class="plan__bar" aria-hidden="true"><span class="plan__zone plan__zone--easing"></span><span class="plan__zone plan__zone--steady"></span><span class="plan__zone plan__zone--building"></span><span class="plan__zone plan__zone--spike"></span><i id="mp-mark"></i></div>
-            <p class="plan__ends"><span>0.5</span><span>0.8</span><span>1.3</span><span>1.5</span><span>2.0</span></p>
-          </div>
+        <article class="card home__card" aria-labelledby="vt-h">
+          <header class="card__head"><h2 id="vt-h" class="card__title">Vitals · last night</h2><a class="home__more" href="#trends">Trends</a></header>
+          <dl class="vitals5" id="home-vitals"></dl>
         </article>
+            <article class="card home__stress" aria-labelledby="stress-h">
+              <header class="card__head">
+                <div>
+                  <h2 id="stress-h" class="card__title">Stress</h2>
+                  <p class="card__stat" id="stress-meta"></p>
+                </div>
+                <ul class="legend" aria-label="Chart key">
+                  <li><span class="line-key" style="--c:var(--good)"></span>Low, under 1</li>
+                  <li><span class="line-key" style="--c:var(--fair)"></span>Medium, 1–2</li>
+                  <li><span class="line-key" style="--c:var(--low)"></span>High, 2–3</li>
+                </ul>
+              </header>
+              <p class="stress" id="stress-now" aria-live="polite"></p>
+              <div class="chart chart--sm"><canvas id="c-stress" role="img"></canvas></div>
+              <p class="fine"><span id="stress-base"></span> Heart rate up and HRV down while you sit still, next to your own calm, on a 0–3 scale. Only scored while you're still and awake. Standing up, talking, coffee and stress all read the same here: it shows how activated you are, not why. Not a medical device.</p>
+            </article>
       </div>
     </section>
 
@@ -275,33 +302,6 @@
           <button class="btn btn--primary" type="button" data-resync><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 10a6.5 6.5 0 0 1-11.6 4M3.5 10a6.5 6.5 0 0 1 11.6-4"/><path d="M15.5 2.8v3.4h-3.4M4.5 17.2v-3.4h3.4"/></svg><span data-resync-label>Resync strap</span></button>
         </div>
         <div class="grid" id="today-grid">
-          <article class="card card--monitor span-7" aria-labelledby="live-h">
-            <div class="monitor">
-              <header class="monitor__head">
-                <h3 id="live-h" class="monitor__title">Heart rate</h3>
-                <span class="monitor__src">Strap · BLE</span>
-                <span class="pill" id="live-pill" data-state="off"><span class="pill__dot" aria-hidden="true"></span><span id="live-pill-text">Offline</span></span>
-              </header>
-              <div class="monitor__body">
-                <div class="monitor__readout">
-                  <div class="bpm">
-                    <span class="bpm__num" id="live-hr">—</span><span class="bpm__unit">bpm</span>
-                    <span class="bpm__limits" aria-label="Display limits 40 to 180 bpm"><span>180</span><span>40</span></span>
-                  </div>
-                  <p class="monitor__note" id="live-note">Waiting for the strap</p>
-                  <dl class="mstats" id="live-stats">
-                    <div><dt>RR</dt><dd id="live-rr">—</dd></div>
-                    <div><dt>Min / Max</dt><dd id="live-range">—</dd></div>
-                    <div><dt>Avg</dt><dd id="live-avg">—</dd></div>
-                  </dl>
-                </div>
-                <div class="monitor__trace">
-                  <svg class="bpm__heart" id="heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 8 3.3 4.5 6.8 4.5c2 0 3.4 1.1 4.2 2.4h2c.8-1.3 2.2-2.4 4.2-2.4 3.5 0 5.4 3.5 4.1 6.8-1.8 4.6-9.3 9.2-9.3 9.2Z"/></svg>
-                  <canvas id="c-live" role="img" aria-label="Recent heart rate trace"></canvas>
-                </div>
-              </div>
-            </div>
-          </article>
           <article class="card span-5" aria-labelledby="ts-h">
             <header class="card__head">
               <div>
@@ -310,40 +310,6 @@
               </div>
             </header>
             <div class="today-sum" id="today-summary"></div>
-          </article>
-          <article class="card card--load span-12" id="load-card" aria-labelledby="load-h">
-            <header class="card__head">
-              <div>
-                <h3 id="load-h" class="card__title">Training load</h3>
-                <p class="card__hint" id="load-hint">From your Strava workouts</p>
-              </div>
-              <span class="status-chip" id="load-chip" data-zone="none"><span class="status__icon" aria-hidden="true"></span><span id="load-chip-text">—</span></span>
-            </header>
-            <div class="load">
-              <div class="load__ring">
-                <div class="ring ring--load" id="load-ring">
-                  <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="ring__track" cx="60" cy="60" r="52"/><circle class="ring__value" id="load-ring-v" cx="60" cy="60" r="52" stroke-dasharray="0 400"/></svg>
-                  <div class="ring__label"><div class="ring__stack"><span class="ring__num" id="load-ratio">—</span><span class="ring__cap">Acute : chronic</span></div></div>
-                </div>
-              </div>
-              <dl class="load__stats">
-                <div><dt>This week</dt><dd><span class="load__big" id="load-acute">—</span><small>effort</small></dd></div>
-                <div><dt>Weekly average · 4 wk</dt><dd><span class="load__big" id="load-chronic">—</span><small>effort</small></dd></div>
-                <div><dt>Running · 7 days</dt><dd><span class="load__big" id="load-run">—</span><small>km</small></dd></div>
-                <div><dt>Cycling · 7 days</dt><dd><span class="load__big" id="load-ride">—</span><small>km</small></dd></div>
-                <div><dt>Time · 7 days</dt><dd><span class="load__big" id="load-hours">—</span><small>h</small></dd></div>
-                <div><dt>Readiness</dt><dd><span class="load__big load__big--word" id="load-ready">—</span></dd></div>
-              </dl>
-              <div class="load__chart">
-                <p class="load__label">Weekly effort · 12 weeks</p>
-                <div class="chart chart--load"><canvas id="c-load" role="img" aria-label="Weekly Relative Effort, last 12 weeks, running and cycling"></canvas></div>
-                <ul class="legend" aria-label="Chart key">
-                  <li><span class="swatch" style="--c:var(--m-run)"></span>Running</li>
-                  <li><span class="swatch" style="--c:var(--m-ride)"></span>Cycling</li>
-                </ul>
-              </div>
-            </div>
-            <p class="fine" id="load-note"></p>
           </article>
           <article class="card span-12" aria-labelledby="th-h">
             <header class="card__head">
@@ -368,22 +334,6 @@
             </header>
             <ul class="hals" id="alerts-list"></ul>
             <p class="fine" id="alerts-note"></p>
-          </article>
-          <article class="card span-12" aria-labelledby="stress-h">
-            <header class="card__head">
-              <div>
-                <h3 id="stress-h" class="card__title">Stress</h3>
-                <p class="card__stat" id="stress-meta"></p>
-              </div>
-              <ul class="legend" aria-label="Chart key">
-                <li><span class="line-key" style="--c:var(--good)"></span>Low, under 1</li>
-                <li><span class="line-key" style="--c:var(--fair)"></span>Medium, 1–2</li>
-                <li><span class="line-key" style="--c:var(--low)"></span>High, 2–3</li>
-              </ul>
-            </header>
-            <p class="stress" id="stress-now" aria-live="polite"></p>
-            <div class="chart chart--sm"><canvas id="c-stress" role="img"></canvas></div>
-            <p class="fine"><span id="stress-base"></span> Heart rate up and HRV down while you sit still, next to your own calm, on a 0–3 scale. Only scored while you're still and awake. Standing up, talking, coffee and stress all read the same here: it shows how activated you are, not why. Not a medical device.</p>
           </article>
           <!-- Silent alarm: only on the local dashboard (needs the strap service); hidden elsewhere -->
           <article class="card span-12" aria-labelledby="alarm-h" id="alarm-card" hidden>
@@ -532,18 +482,59 @@
         <div class="section__head">
           <div>
             <h2 id="sleep-h" class="title">Sleep</h2>
-            <p class="section__meta">Stages scored by WHOOP; strap nights show asleep and awake only</p>
+            <p class="section__meta">When you fell asleep and woke up, from the strap's movement and heart rate</p>
           </div>
         </div>
         <div class="grid">
-          <article class="card span-4" aria-labelledby="ln-h">
+          <article class="card span-12" aria-labelledby="sn-h">
+            <header class="card__head">
+              <div>
+                <h3 id="sn-h" class="card__title">Last night</h3>
+                <p class="card__hint" id="sn-date"></p>
+              </div>
+              <ul class="legend" aria-label="Timeline key">
+                <li><span class="swatch" style="--c:var(--m-sleep)"></span>Asleep</li>
+                <li><span class="swatch" style="--c:var(--fair)"></span>Awake</li>
+                <li><span class="swatch" style="--c:var(--surface-3)"></span>Strap off</li>
+              </ul>
+            </header>
+            <div id="sn-night"></div>
+          </article>
+          <article class="card span-6" aria-labelledby="sa-h">
+            <header class="card__head"><h3 id="sa-h" class="card__title">What stands out</h3></header>
+            <ul class="sa" id="sa-list"></ul>
+          </article>
+          <article class="card span-6" aria-labelledby="sb-h">
+            <header class="card__head">
+              <div>
+                <h3 id="sb-h" class="card__title">Bed and wake times</h3>
+                <p class="card__stat" id="sb-stat"></p>
+              </div>
+            </header>
+            <div class="chart chart--md"><canvas id="c-sleep-times" role="img" aria-label="When you fell asleep and woke up, each night"></canvas></div>
+          </article>
+          <article class="card span-12" aria-labelledby="sd-h">
+            <header class="card__head">
+              <div>
+                <h3 id="sd-h" class="card__title">Time asleep · each night</h3>
+                <p class="card__stat" id="sd-stat"></p>
+              </div>
+              <ul class="legend" aria-label="Chart key">
+                <li><span class="swatch" style="--c:var(--m-sleep)"></span>Asleep</li>
+                <li><span class="line-key" style="--c:var(--text-3)"></span>Sleep needed</li>
+              </ul>
+            </header>
+            <div class="chart chart--md"><canvas id="c-sleep-dur" role="img" aria-label="Hours asleep each night next to the sleep you needed"></canvas></div>
+          </article>
+          <!-- WHOOP-scored nights only (stages): kept for app.js, hidden while there is no WHOOP archive -->
+          <article class="card span-4 sleep-whoop" aria-labelledby="ln-h" hidden>
             <header class="card__head">
               <h3 id="ln-h" class="card__title">Last night</h3>
               <span class="card__hint" id="ln-date"></span>
             </header>
             <div class="lastnight" id="lastnight"></div>
           </article>
-          <article class="card span-8" aria-labelledby="sh-h">
+          <article class="card span-8 sleep-whoop" aria-labelledby="sh-h" hidden>
             <header class="card__head">
               <div>
                 <h3 id="sh-h" class="card__title">Sleep stages</h3>
@@ -570,6 +561,40 @@
           </div>
         </div>
         <div class="grid">
+          <article class="card card--load span-12" id="load-card" aria-labelledby="load-h">
+            <header class="card__head">
+              <div>
+                <h3 id="load-h" class="card__title">Training load</h3>
+                <p class="card__hint" id="load-hint">From your Strava workouts</p>
+              </div>
+              <span class="status-chip" id="load-chip" data-zone="none"><span class="status__icon" aria-hidden="true"></span><span id="load-chip-text">—</span></span>
+            </header>
+            <div class="load">
+              <div class="load__ring">
+                <div class="ring ring--load" id="load-ring">
+                  <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="ring__track" cx="60" cy="60" r="52"/><circle class="ring__value" id="load-ring-v" cx="60" cy="60" r="52" stroke-dasharray="0 400"/></svg>
+                  <div class="ring__label"><div class="ring__stack"><span class="ring__num" id="load-ratio">—</span><span class="ring__cap">Acute : chronic</span></div></div>
+                </div>
+              </div>
+              <dl class="load__stats">
+                <div><dt>This week</dt><dd><span class="load__big" id="load-acute">—</span><small>effort</small></dd></div>
+                <div><dt>Weekly average · 4 wk</dt><dd><span class="load__big" id="load-chronic">—</span><small>effort</small></dd></div>
+                <div><dt>Running · 7 days</dt><dd><span class="load__big" id="load-run">—</span><small>km</small></dd></div>
+                <div><dt>Cycling · 7 days</dt><dd><span class="load__big" id="load-ride">—</span><small>km</small></dd></div>
+                <div><dt>Time · 7 days</dt><dd><span class="load__big" id="load-hours">—</span><small>h</small></dd></div>
+                <div><dt>Readiness</dt><dd><span class="load__big load__big--word" id="load-ready">—</span></dd></div>
+              </dl>
+              <div class="load__chart">
+                <p class="load__label">Weekly effort · 12 weeks</p>
+                <div class="chart chart--load"><canvas id="c-load" role="img" aria-label="Weekly Relative Effort, last 12 weeks, running and cycling"></canvas></div>
+                <ul class="legend" aria-label="Chart key">
+                  <li><span class="swatch" style="--c:var(--m-run)"></span>Running</li>
+                  <li><span class="swatch" style="--c:var(--m-ride)"></span>Cycling</li>
+                </ul>
+              </div>
+            </div>
+            <p class="fine" id="load-note"></p>
+          </article>
           <article class="card span-7" aria-labelledby="st-h">
             <header class="card__head">
               <div>
@@ -708,11 +733,11 @@
 </div>
 <nav class="tabbar" aria-label="Views">
   <a href="#home" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7v9h-5.5v-5.5h-5V20H4Z"/></svg><span>Home</span></a>
-  <a href="#today" data-tab="today"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>My Day</span></a>
-  <button class="tabbar__add" type="button" id="tab-add" aria-label="Add workout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></button>
-  <a href="#heart" data-tab="heart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-8.7-8.8C2 8 3.8 4.8 7 4.8c1.9 0 3.2 1 4 2.2h2c.8-1.2 2.1-2.2 4-2.2 3.2 0 5 3.2 3.7 6.4C19 15.6 12 20 12 20Z"/></svg><span>Health</span></a>
   <a href="#insights" data-tab="insights"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="5" height="5" rx="1.2"/><rect x="9.5" y="3.5" width="5" height="5" rx="1.2"/><rect x="15.5" y="3.5" width="5" height="5" rx="1.2"/><rect x="3.5" y="9.5" width="5" height="5" rx="1.2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1.2"/><rect x="3.5" y="15.5" width="5" height="5" rx="1.2"/></svg><span>Insights</span></a>
-  <a href="#overview" data-tab="archive"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V9M10 19V5M16 19v-7M21 19H3"/></svg><span>Dashboard</span></a>
+  <button class="tabbar__add" type="button" id="tab-add" aria-label="Add workout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></button>
+  <a href="#sleep" data-tab="sleep"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.6A8.5 8.5 0 0 1 9.4 4.5a8.5 8.5 0 1 0 10.1 10.1Z"/></svg><span>Sleep</span></a>
+  <a href="#activity" data-tab="activity"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3 5.5 13h6l-1 8L18 11h-6l1-8Z"/></svg><span>Activity</span></a>
+  <a href="#trends" data-tab="trends"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5.5-6 4 3.5L21 6"/><path d="M15.5 6H21v5.5"/></svg><span>Trends</span></a>
 </nav>
 <div class="cal" id="cal" role="dialog" aria-label="Choose a date" hidden></div>
 </body>

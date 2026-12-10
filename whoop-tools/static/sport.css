@@ -637,3 +637,69 @@ body[data-view="insights"] .hv, body[data-view="insights"] .home { display: none
 @media (max-width: 420px) {
   .ins__tabs a { padding: 0 8px; font-size: 0.6875rem; letter-spacing: 0.03em; }
 }
+
+/* ───────── One page at a time (Home, Insights, Sleep, Activity, Trends, Device) ───────── */
+/* retired pages: My Day (#today), Day (#overview) and the live heart view stay out of sight */
+#today.section, #overview.section, .nav a[data-view="heart"] { display: none !important; }
+body[data-view="dash"] main > .section { display: none; }
+body[data-page="sleep"] main > #sleep, body[data-page="activity"] main > #activity,
+body[data-page="trends"] main > #trends, body[data-page="device"] main > #device { display: block; }
+/* the date picker stays; there is no separate Today page to go back to */
+[data-period-btn="today"], .notice--archive .btn--primary[href="#today"] { display: none; }
+.period__btn[data-period-btn="archive"] { background: transparent; }
+body[data-page="device"] .notice--archive, body[data-page="device"] .period { display: none; }
+
+/* Home: live heart rate + today, then vitals + stress */
+.home__grid--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.home__live { min-width: 0; }
+.home__live .monitor__body { min-height: 0; }
+.home__stress { min-width: 0; }
+.today2 { display: grid; gap: 20px; }
+.today2__sleep { padding-bottom: 18px; border-bottom: 1px solid var(--border); }
+.acts--strain { margin-top: 10px; }
+.act__strain { display: grid; justify-items: end; line-height: 1; }
+.act__strain b { font-family: var(--num); font-weight: 700; font-size: 1.5rem; color: var(--m-strain); }
+.act__strain small { font-family: var(--mono); font-size: 0.625rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3); margin-top: 3px; }
+.vitals5 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 20px; margin: 0; }
+.vital5 { padding-top: 12px; border-top: 1px solid var(--border); min-width: 0; }
+.vital5 dt { font-family: var(--mono); font-weight: 500; font-size: 0.6875rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3); }
+.vital5 dd { margin: 6px 0 0; display: flex; align-items: baseline; gap: 5px; }
+.vital5 dd small { font-family: var(--mono); font-size: 0.6875rem; text-transform: uppercase; color: var(--text-3); }
+.vital5 .tile__num { font-family: var(--num); font-weight: 700; font-size: 1.75rem; line-height: 1.1; }
+.vital5 .tile__sub { margin-top: 4px; font-size: 0.75rem; color: var(--text-3); }
+.vital5[data-state="na"] .tile__num { color: var(--text-3); }
+.vital5:last-child:nth-child(odd) { grid-column: 1 / -1; }
+@media (max-width: 1100px) { .home__grid--2 { grid-template-columns: 1fr; } }
+.home__grid--2 > .card { grid-column: auto; }
+
+/* ───────── Sleep page (sleep.js) ───────── */
+.sn__strip { position: relative; height: 44px; border-radius: 8px; background: var(--surface-3); overflow: hidden; }
+.sn__seg { position: absolute; top: 0; bottom: 0; }
+.sn__seg[data-k="asleep"] { background: var(--m-sleep); }
+.sn__seg[data-k="awake"] { background: var(--fair); top: 0; bottom: 50%; }
+.sn__seg[data-k="off"] { background: transparent; }
+.sn__mark { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--text); }
+.sn__ticks { position: relative; height: 18px; margin-top: 6px; font-family: var(--mono); font-size: 0.625rem; color: var(--text-3); }
+.sn__ticks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.sn__nums { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px 20px; margin: 20px 0 0; }
+.sn__nums > div { padding-top: 12px; border-top: 1px solid var(--border); min-width: 0; }
+.sn__nums dt { font-family: var(--mono); font-weight: 500; font-size: 0.6875rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3); }
+.sn__nums dd { margin: 6px 0 0; display: flex; align-items: baseline; gap: 4px; }
+.sn__nums dd small { font-family: var(--mono); font-size: 0.6875rem; color: var(--text-3); text-transform: uppercase; }
+.sn__big { font-family: var(--num); font-weight: 700; font-size: 1.625rem; line-height: 1.1; white-space: nowrap; }
+.sn__nums p { margin-top: 4px; font-size: 0.75rem; color: var(--text-3); }
+.sa { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.sa li { position: relative; padding: 0 0 12px 18px; border-bottom: 1px solid var(--border); font-size: 0.875rem; line-height: 1.5; color: var(--text-2); }
+.sa li:last-child { border-bottom: 0; padding-bottom: 0; }
+.sa li::before { content: ""; position: absolute; left: 0; top: 0.5em; width: 8px; height: 8px; border-radius: 50%; background: var(--text-3); }
+.sa li[data-tone="good"]::before { background: var(--good); }
+.sa li[data-tone="fair"]::before { background: var(--fair); }
+.sa li[data-tone="low"]::before { background: var(--low); }
+.sa b { color: var(--text); font-weight: 600; }
+.sleep-whoop[hidden] { display: none; }
+@media (max-width: 1100px) { .sn__nums { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .sn__nums { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sn__big { font-size: 1.375rem; } }
+/* pages carry their own title; the date picker in the top bar picks the day they show */
+body[data-view="dash"] .notice--archive, body[data-view="dash"] .topbar__title { display: none; }
+body[data-view="dash"] .topbar__inner { justify-content: flex-end; }
+body[data-view="dash"] .section .title::after { content: none !important; }

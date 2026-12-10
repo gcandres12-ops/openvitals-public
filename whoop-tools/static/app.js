@@ -973,16 +973,7 @@
     renderZones(v);
   }
 
-  /* ───────── Nav highlight ───────── */
-  const links = [...document.querySelectorAll(".nav a:not([data-view])")];
-  const io = new IntersectionObserver((entries) => {
-    if (document.body.dataset.view !== "dash") return;
-    for (const e of entries) if (e.isIntersecting) {
-      links.forEach((a) => a.toggleAttribute("aria-current", a.getAttribute("href") === `#${e.target.id}`));
-      links.forEach((a) => a.hasAttribute("aria-current") && a.setAttribute("aria-current", "true"));
-    }
-  }, { rootMargin: "-45% 0px -50% 0px" });
-  document.querySelectorAll("main .section").forEach((s) => io.observe(s));
+  /* ───────── Nav highlight: heart.js marks the page's link (pages show one at a time) ───────── */
 
   const topbar = $(".topbar");
   const onScroll = () => topbar.toggleAttribute("data-scrolled", scrollY > 8);
@@ -1066,13 +1057,12 @@
     syncTabs();
   }
   function syncTabs() {
-    const view = document.body.dataset.view;
-    const tab = view === "heart" ? "heart" : view === "home" ? "home" : view === "insights" ? "insights" : location.hash === "#device" ? "device" : PERIOD === "archive" ? "archive" : "today";
+    const tab = document.body.dataset.page || "home";
     document.querySelectorAll("[data-tab]").forEach((a) => a.toggleAttribute("aria-current", a.dataset.tab === tab));
     document.querySelectorAll("[data-tab][aria-current]").forEach((a) => a.setAttribute("aria-current", "page"));
   }
   addEventListener("hashchange", () => requestAnimationFrame(syncTabs));
-  const ARCHIVE_HASHES = ["#overview", "#trends", "#sleep", "#activity"];
+  const ARCHIVE_HASHES = ["#trends", "#sleep", "#activity"];
   function routePeriod() {
     const h = location.hash;
     if (ARCHIVE_HASHES.includes(h)) setPeriod("archive");
@@ -1318,14 +1308,9 @@
     if (j?.dataset.jump === "archive") { const t = new Date(DATA.archive.end); calMonth = new Date(t.getFullYear(), t.getMonth(), 1); drawCal(); return; }
     const dbtn = e.target.closest(".cal__day");
     const isToday = j?.dataset.jump === "today" || dbtn?.classList.contains("cal__day--today");
-    if (isToday) {
-      setPeriod("today");
-      if (document.body.dataset.view !== "heart") location.hash = "#today";
-      return closeCal();
-    }
-    if (dbtn) {
-      setDate(dbtn.dataset.k);
-      if (document.body.dataset.view !== "heart" && !ARCHIVE_HASHES.includes(location.hash)) location.hash = "#overview";
+    if (isToday || dbtn) {
+      setDate(isToday ? ymd(Date.now()) : dbtn.dataset.k);
+      if (!ARCHIVE_HASHES.includes(location.hash)) location.hash = "#sleep";
       closeCal();
     }
   });
@@ -1424,7 +1409,7 @@
       const past = new Set([...REC_BY_DAY.keys(), ...DATA.sleep.map((x) => ymd(+day(x.end))), ...DATA.cycle.map((x) => ymd(+day(x.start)))]);
       // today can be opened on the Day page too (Home's Recovery dial does), but isn't the default
       DAYS = new Set([...past, ymd(Date.now())]);
-      if (!ADATE || !DAYS.has(ADATE)) ADATE = [...past].sort().at(-1) ?? ymd(Date.now());
+      if (!ADATE || !DAYS.has(ADATE)) ADATE = ymd(Date.now());   // pages open on today; the date picker goes back
       main.setAttribute("aria-busy", "false");
       renderAll();
       routePeriod();

@@ -305,6 +305,17 @@ class Generic(Base):
         self.c.commit()
         self.assertIsNone(scores.heart_zones(self.c, a, a + 120, rest=60, top=190)["sustained_over_max"])
 
+    def test_workout_strain_rises_with_effort_and_needs_heart_rate(self):
+        a = at("2026-11-19", 10)
+        self.hr(a, a + 1800, 120)
+        self.hr(a + 7200, a + 9000, 170)
+        self.c.commit()
+        easy = scores.workout_strain(self.c, a, a + 1800, now=a + 86400)
+        hard = scores.workout_strain(self.c, a + 7200, a + 9000, now=a + 86400)
+        self.assertTrue(0 < easy["strain"] < hard["strain"] <= 21)
+        self.assertEqual(hard["recorded_min"], 30)
+        self.assertIsNone(scores.workout_strain(self.c, a + 3600, a + 5400, now=a + 86400))   # nothing recorded
+
     def test_degenerate_sleep_and_hr_bounds_do_not_crash(self):
         import sleep
         self.c.execute(sleep.SCHEMA)

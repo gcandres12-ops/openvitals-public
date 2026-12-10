@@ -38,8 +38,12 @@
 
   /* ───────── Routing: Heart view ↔ Dashboard ───────── */
   const heartLink = $('.nav a[data-view="heart"]');
+  // Pages that were retired (My Day, Day, the live heart view) open Home instead
+  const RETIRED = ["#today", "#overview", "#heart"];
   function route() {
+    if (RETIRED.includes(location.hash)) history.replaceState(null, "", "#home");
     const h = location.hash;
+    document.body.dataset.page = (h.slice(1).split("/")[0]) || "home";
     const from = document.body.dataset.view;   // coming from Home or Heart: jump, don't scroll the whole page
     const heart = h === "#heart";
     const home = !h || h === "#home";
@@ -67,9 +71,9 @@
       scrollTo(0, 0);
       requestAnimationFrame(() => { resize(); layoutCallouts(); });
     } else {
-      const t = document.getElementById(h.slice(1));
-      if (h === "#overview" || h === "#today") requestAnimationFrame(() => scrollTo(0, 0));
-      else if (t) requestAnimationFrame(() => t.scrollIntoView({ block: "start", behavior: from === "dash" ? "smooth" : "instant" }));
+      // one page at a time: Sleep, Activity, Trends or Device
+      document.querySelectorAll('.nav a:not([data-view])').forEach((a) => (a.getAttribute("href") === h ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current")));
+      scrollTo(0, 0);
     }
   }
   addEventListener("hashchange", route);

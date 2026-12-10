@@ -40,6 +40,7 @@ def summary(c, now=None):
     out = scores.update(c, days=2, now=now).get(today.isoformat(), {})   # 0.2 s; keeps today current
 
     sl, rc, st = _dial(out.get("sleep")), _dial(out.get("recovery")), _dial(out.get("strain"))
+    vit = vitals(c, today, (rc.get("row") or {}), (sl.get("row") or {}))
     if sl.get("row"):
         r = sl["row"]
         sl.update(asleep_ms=(r.get("total_in_bed_ms") or 0) - (r.get("total_awake_ms") or 0),
@@ -80,8 +81,63 @@ def summary(c, now=None):
                   "minutes": round(hr[3] / 60) if hr[3] else 0},
         "night": dict(night) if night else None,
         "workouts": workouts,
+        "today_workouts": today_workouts(c, today, now),
+        "vitals": vit,
         "battery": bat,
     }
+
+
+def vitals(c, today, rec_row, sleep_row):
+    """Last night's vitals with your usual beside them. A vital the strap can't give says why."""
+    import learn
+    try:
+        u = learn.usual(c, today.isoformat())
+    except Exception:
+        u = {}
+    skin = None
+    if _has(c, "skin_night"):
+        r = c.execute("SELECT date, dev_c, status, nights FROM skin_night ORDER BY date DESC LIMIT 1").fetchone()
+        if r:
+            skin = {"date": r["date"], "dev_c": None if r["dev_c"] is None else round(r["dev_c"], 1),
+                    "status": r["status"], "nights": r["nights"]}
+    return {
+        "rhr": {"value": rec_row.get("resting_hr"), "usual": u.get("rhr")},
+        "hrv": {"value": rec_row.get("hrv_rmssd_ms"), "usual": u.get("hrv")},
+        "resp_rate": {"value": sleep_row.get("resp_rate"),
+                      "why": None if sleep_row.get("resp_rate") is not None else
+                      "Last night's beat timing didn't pass the breathing check" if sleep_row else "No night recorded"},
+        "skin_temp": skin,
+        "spo2": {"value": None, "why": "Not read from this strap: WHOOP works it out in its cloud"},
+        "usual_nights": u.get("nights"),
+    }
+
+
+def today_workouts(c, today, now):
+    """Today's workouts, each with the strain built up during it (scores.workout_strain)."""
+    a = dt.datetime.combine(today, dt.time()).timestamp()
+    out = []
+    for r in c.execute("SELECT id, start, end, sport_name, distance_m, source, raw FROM api_workout "
+                       "WHERE start >= ? ORDER BY start", (dt.datetime.fromtimestamp(a - 86400, dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S"),)):
+        try:
+            s = dt.datetime.fromisoformat(r["start"].replace("Z", "+00:00"))
+            e = dt.datetime.fromisoformat(r["end"].replace("Z", "+00:00")) if r["end"] else None
+        except (ValueError, AttributeError):
+            continue
+        if s.tzinfo is None:
+            s = s.replace(tzinfo=dt.timezone.utc)
+        if e is not None and e.tzinfo is None:
+            e = e.replace(tzinfo=dt.timezone.utc)
+        if s.astimezone().date() != today:
+            continue
+        try:
+            name = (json.loads(r["raw"] or "{}") or {}).get("name")
+        except ValueError:
+            name = None
+        ws = scores.workout_strain(c, s.timestamp(), e.timestamp(), now) if e else None
+        out.append({"id": r["id"], "start": r["start"], "end": r["end"], "sport_name": r["sport_name"],
+                    "name": name, "distance_m": r["distance_m"], "source": r["source"],
+                    "secs": int((e - s).total_seconds()) if e else None, **(ws or {"strain": None})})
+    return out
 
 
 def _has(c, t):
