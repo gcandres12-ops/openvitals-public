@@ -42,9 +42,11 @@
   const group = (s) => (/Run$/.test(s) || s === "Run" ? "Run" : /Ride$/.test(s) ? "Ride" : "Other");
   const vals = (rows, k) => rows.map((r) => r[k]).filter((v) => v != null);
   const firstDay = () => [D.days[0]?.d, D.workouts.find((w) => w.d)?.d].filter(Boolean).sort()[0] || D.date;
+  const mondayOf = (s) => addDays(s, -((at(s).getDay() + 6) % 7));
   function range(key) {
     const to = D.date;
     if (key === "all") return [firstDay(), to];
+    if (key === "week") return [mondayOf(to), to];             // weeks start on Monday
     return [addDays(to, -(+key - 1)), to];
   }
   const recZone = (v) => (v >= 67 ? "good" : v >= 34 ? "fair" : "low");
@@ -87,8 +89,7 @@
       </div>`;
   }
   function weekCompare() {
-    const monday = (s) => addDays(s, -((at(s).getDay() + 6) % 7));
-    const thisMon = monday(D.date), lastMon = addDays(thisMon, -7);
+    const thisMon = mondayOf(D.date), lastMon = addDays(thisMon, -7);
     const A = days(thisMon, D.date), B = days(lastMon, addDays(thisMon, -1));
     const wa = works(thisMon, D.date), wb = works(lastMon, addDays(thisMon, -1));
     const row = (label, a, b, f, unit, better = 1) => {
@@ -153,13 +154,13 @@
     const [from, to] = range(st.wRange);
     const sports = ["Run", "Ride", "Other"].filter((g) => D.workouts.some((w) => group(w.sport) === g));
     const list = works(from, to, st.wSport);
-    const head = `<div class="ins__controls">${seg("wr", [["7", "7D"], ["30", "30D"], ["90", "90D"], ["all", "All"]], st.wRange, "Time range")}
+    const head = `<div class="ins__controls">${seg("wr", [["week", "This week"], ["30", "30D"], ["90", "90D"], ["all", "All"]], st.wRange, "Time range")}
       ${seg("ws", [["all", "All"], ...sports.map((s) => [s, s === "Run" ? "Runs" : s === "Ride" ? "Rides" : "Other"])], st.wSport, "Sport")}</div>`;
     const kcal = list.filter((w) => w.kcal);
     const hrs = vals(list, "avg_hr");
     const totals = `<dl class="tiles ins__tiles ins__tiles--4">
       ${tile("Total time", hm(sum(list.map((w) => w.secs))))}
-      ${tile("Sessions", fmt(list.length), "", list.length ? `${fmt(list.length / Math.max(1, (at(to) - at(from)) / DAY / 7 + 1 / 7), 1)} a week` : "")}
+      ${tile("Sessions", fmt(list.length), "", list.length && st.wRange !== "week" ? `${fmt(list.length / Math.max(1, (at(to) - at(from)) / DAY / 7 + 1 / 7), 1)} a week` : "")}
       ${tile("Distance", fmt(sum(list.map((w) => w.dist)) / 1000, 0), "km")}
       ${tile("Calories", kcal.length ? fmt(sum(kcal.map((w) => w.kcal))) : "—", "kcal", kcal.length < list.length ? `${kcal.length} of ${list.length} workouts report it` : "")}
       ${tile("Avg heart rate", hrs.length ? fmt(avg(hrs)) : "—", "bpm")}
@@ -179,7 +180,7 @@
   function analytics() {
     const [from, to] = analyticsRange();
     const rows = days(from, to), list = works(from, to);
-    const head = `<div class="ins__controls">${seg("ar", [["7", "1W"], ["30", "1M"], ["90", "3M"], ["365", "1Y"], ["custom", "Custom"]], st.aRange, "Time range")}
+    const head = `<div class="ins__controls">${seg("ar", [["week", "This week"], ["30", "1M"], ["90", "3M"], ["365", "1Y"], ["custom", "Custom"]], st.aRange, "Time range")}
       <span class="ins__dates"${st.aRange === "custom" ? "" : " hidden"}><label>From <input type="date" id="ins-from" value="${from}" max="${D.date}"></label><label>To <input type="date" id="ins-to" value="${to}" max="${D.date}"></label></span></div>`;
     const n = (k) => vals(rows, k).length;
     const sub = (k) => `${n(k)} ${n(k) === 1 ? "day" : "days"}`;
@@ -246,7 +247,7 @@
     // runs of consecutive days
     const longest = (pred) => { let best = 0, cur = 0, prev = null; for (const r of D.days) { if (pred(r)) { cur = prev && addDays(prev, 1) === r.d ? cur + 1 : 1; prev = r.d; best = Math.max(best, cur); } } return best; };
     const weeks = {};
-    D.workouts.forEach((w) => { if (!w.d) return; const m = addDays(w.d, -((at(w.d).getDay() + 6) % 7)); weeks[m] = (weeks[m] || 0) + (w.secs || 0); });
+    D.workouts.forEach((w) => { if (!w.d) return; const m = mondayOf(w.d); weeks[m] = (weeks[m] || 0) + (w.secs || 0); });
     const bigWeek = Object.entries(weeks).sort((a, b) => b[1] - a[1])[0];
     const runs = D.workouts.filter((w) => group(w.sport) === "Run"), rides = D.workouts.filter((w) => group(w.sport) === "Ride");
     const strapDays = D.days.filter((r) => r.d >= (D.first_strap_day || D.date) && (r.hrv != null || r.strain != null || r.sleep != null)).length;
@@ -277,7 +278,7 @@
       ${tile("Green recoveries in a row", fmt(longest((r) => r.recovery >= 67)), "days")}
     </dl>`;
     return head + card("All time", stats, "", "ins__card--wide")
-      + card("Highlights", hl, seg("pr", [["7", "7D"], ["30", "30D"], ["all", "All time"]], st.pRange, "Highlights range"), "ins__card--wide")
+      + card("Highlights", hl, seg("pr", [["week", "This week"], ["30", "30D"], ["all", "All time"]], st.pRange, "Highlights range"), "ins__card--wide")
       + card("Streaks & records", streaks, "", "ins__card--wide");
   }
 

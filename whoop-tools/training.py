@@ -5,6 +5,12 @@ Load per session is Strava's Relative Effort (stored in suffer_score). A session
 gets an estimate: its moving minutes times the median Relative Effort per minute of the same
 sport (both measured, not invented); such sessions are counted in `estimated`.
 
+  week_*    this week, Monday to today: load, hours, sessions, per-sport km
+  week_avg  mean load of the 4 full weeks before this one (Monday to Sunday)
+  weeks     the last 12 weeks, Monday to Sunday
+
+  The ratio alone stays on rolling days, as the method defines it (a calendar week would read
+  as "easing off" every Monday):
   acute     sum of the last 7 days' load
   chronic   mean weekly load over the last 28 days (sum / 4)
   ratio     acute / chronic (acute:chronic workload, Gabbett 2016):
@@ -86,9 +92,9 @@ def summary(c, today=None, weeks=12):
                    "hours": round(sum(r["mins"] for r in rs) / 60, 1),
                    "sports": {k: {kk: round(vv, 1) for kk, vv in v.items()} for k, v in by.items()}})
 
-    last7 = window(7)
+    this_week = [r for r in rows if monday <= r["day"] <= today]
     sport7 = {}
-    for r in last7:
+    for r in this_week:
         s = sport7.setdefault(r["sport_name"], {"km": 0.0, "hours": 0.0, "n": 0})
         s["km"] += (r["distance_m"] or 0) / 1000; s["hours"] += r["mins"] / 60; s["n"] += 1
     last = rows[-1]
@@ -97,8 +103,11 @@ def summary(c, today=None, weeks=12):
         "acute": round(acute, 1), "chronic": round(chronic, 1),
         "ratio": round(ratio, 2) if ratio is not None else None,
         "zone": zone[1] if zone else None, "zone_label": zone[2] if zone else "Not enough data",
-        "week_hours": round(sum(r["mins"] for r in last7) / 60, 1),
-        "week_sessions": len(last7),
+        "week_start": monday.isoformat(),
+        "week_load": round(sum(r["load"] for r in this_week), 1),
+        "week_avg": round(sum(w["load"] for w in wk[-5:-1]) / 4, 1) if len(wk) >= 5 else None,
+        "week_hours": round(sum(r["mins"] for r in this_week) / 60, 1),
+        "week_sessions": len(this_week),
         "week_sports": {k: {kk: round(vv, 1) for kk, vv in v.items()} for k, v in sport7.items()},
         "weeks": wk,
         "last": {"start": last["start"], "sport": last["sport_name"],

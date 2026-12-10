@@ -1,5 +1,9 @@
-/* Training load card: /api/training -> ring (acute:chronic), 7-day totals, 12-week effort bars. */
+/* Training load card: /api/training -> ring (acute:chronic, rolling days), this week's totals
+   (Monday to today), 12 Monday-to-Sunday weeks of effort bars. */
 (() => {
+  // Strava names sports "Run", "TrailRun", "Ride", "VirtualRide"…; older WHOOP rows say "running", "cycling"
+  const sportGroup = (k) => (/run/i.test(k) ? "running" : /ride|cycl/i.test(k) ? "cycling" : "other");
+  const sumBy = (sports, g, field) => Object.entries(sports || {}).reduce((a, [k, v]) => a + (sportGroup(k) === g ? v[field] || 0 : 0), 0);
   const $ = (s) => document.querySelector(s);
   const root = document.documentElement;
   const tok = (n) => getComputedStyle(root).getPropertyValue(n).trim();
@@ -21,8 +25,8 @@
     if (!L || !window.Chart || !canvas) return;
     const run = tok("--m-run"), ride = tok("--m-ride"), t3 = tok("--text-3"), grid = tok("--grid");
     const labels = L.weeks.map((w) => new Date(w.week + "T12:00").toLocaleDateString(undefined, { day: "numeric", month: "short" }));
-    const pick = (k) => L.weeks.map((w) => Math.round(w.sports[k]?.load || 0));
-    const other = L.weeks.map((w) => Math.round(Object.entries(w.sports).filter(([k]) => k !== "running" && k !== "cycling").reduce((a, [, v]) => a + v.load, 0)));
+    const pick = (g) => L.weeks.map((w) => Math.round(sumBy(w.sports, g, "load")));
+    const other = L.weeks.map((w) => Math.round(sumBy(w.sports, "other", "load")));
     const font = { family: tok("--mono") || getComputedStyle(document.body).fontFamily, size: 10 };
     const ds = [
       { label: "Running", data: pick("running"), backgroundColor: run },
@@ -57,10 +61,10 @@
     card.dataset.zone = zc;
     $("#load-chip-text").textContent = L.zone_label;
     ring(L.ratio, zc);
-    $("#load-acute").textContent = fmt(L.acute);
-    $("#load-chronic").textContent = fmt(L.chronic);
-    $("#load-run").textContent = fmt(L.week_sports.running?.km ?? 0, 1);
-    $("#load-ride").textContent = fmt(L.week_sports.cycling?.km ?? 0, 1);
+    $("#load-acute").textContent = fmt(L.week_load ?? L.acute);
+    $("#load-chronic").textContent = L.week_avg == null ? fmt(L.chronic) : fmt(L.week_avg);
+    $("#load-run").textContent = fmt(sumBy(L.week_sports, "running", "km"), 1);
+    $("#load-ride").textContent = fmt(sumBy(L.week_sports, "cycling", "km"), 1);
     $("#load-hours").textContent = fmt(L.week_hours, 1);
     const ready = $("#load-ready");
     ready.textContent = R ? R.headline : "—";
@@ -70,7 +74,7 @@
     const learn = R && R.level === "learning" ? ` Readiness needs ${R.needs_nights} nights of strap sleep (${R.baseline_nights} so far).` : "";
     $("#load-note").textContent =
       `Effort is Strava's Relative Effort; ${L.estimated} of ${L.sessions} sessions had none and are estimated from moving time. ` +
-      `Last workout ${last} (${L.last.days_ago === 0 ? "today" : L.last.days_ago + " d ago"}). Strava was imported once, so new workouts won't appear until the next import.${learn}`;
+      `Last workout ${last} (${L.last.days_ago === 0 ? "today" : L.last.days_ago + " d ago"}). Weeks run Monday to Sunday; the ratio compares the last 7 days with the last 4 weeks.${learn}`;
     draw();
   }
 
