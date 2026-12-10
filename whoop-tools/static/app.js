@@ -202,6 +202,7 @@
   function baseOptions({ y = {}, stacked = false, tooltip = {}, plugins = {}, xTicks = 6 } = {}) {
     const t = theme();
     const font = { family: getComputedStyle(document.body).fontFamily, size: 11 };
+    const axis = { family: tok("--mono") || font.family, size: 10 };
     return {
       responsive: true,
       maintainAspectRatio: false,
@@ -225,14 +226,14 @@
           stacked,
           grid: { display: false },
           border: { color: t.grid },
-          ticks: { color: t.text3, font, maxTicksLimit: xTicks, maxRotation: 0, autoSkipPadding: 16 },
+          ticks: { color: t.text3, font: axis, maxTicksLimit: xTicks, maxRotation: 0, autoSkipPadding: 16 },
         },
         y: {
           stacked,
           position: "right",
           grid: { color: t.grid, drawTicks: false },
           border: { display: false },
-          ticks: { color: t.text3, font, padding: 8, maxTicksLimit: 5 },
+          ticks: { color: t.text3, font: axis, padding: 8, maxTicksLimit: 5 },
           ...y,
         },
       },
@@ -942,11 +943,7 @@
       o.plugins.tooltip.displayColors = false;
       c = mount("c-live", {
         type: "line",
-        data: { labels, datasets: [{ data, borderColor: live ? color : alpha(color, 0.55), borderWidth: 1.5, tension: 0.35, pointRadius: 0, pointHoverRadius: 4, pointHoverBackgroundColor: color, pointHoverBorderColor: tok("--surface"), pointHoverBorderWidth: 2, fill: true,
-          backgroundColor: (ctx) => {
-            const a = ctx.chart.chartArea; if (!a) return "transparent";
-            const g = ctx.chart.ctx.createLinearGradient(0, a.top, 0, a.bottom); g.addColorStop(0, alpha(color, 0.12)); g.addColorStop(1, alpha(color, 0)); return g;
-          } }] },
+        data: { labels, datasets: [{ data, borderColor: live ? color : alpha(color, 0.55), borderWidth: 2, borderCapStyle: "round", tension: 0.4, pointRadius: 0, pointHoverRadius: 4, pointHoverBackgroundColor: color, pointHoverBorderColor: tok("--surface"), pointHoverBorderWidth: 2, fill: false }] },
         options: o,
         plugins: [glow, head],
       });
@@ -1201,21 +1198,25 @@
       ${learnedBlock(d)}
       <p class="fine">${B.own ? `Your usual comes from your own last ${B.nights} strap nights.` : `Baselines come from your last 30 archive days (through ${B.end ? dFull.format(+day(B.end)) : "—"}), until the strap has recorded a few of your nights.`} Daytime HRV reads lower than overnight HRV.</p>`;
 
-    // Per-minute chart
+    // Chart: per minute for the first hours, then 5-minute buckets so the line reads at a glance
+    const span = (T.last - T.first) / 1000, step = span > 3 * 3600 ? 300 : 60;
     const buckets = new Map();
     for (const r of T.samples) {
-      const k = Math.floor(r.ts / 60) * 60;
+      const k = Math.floor(r.ts / step) * step;
       const b = buckets.get(k) || []; b.push(r.hr); buckets.set(k, b);
     }
     const keys = [...buckets.keys()].sort((a, b) => a - b);
     const mn = [], mx = [], av = [];
     keys.forEach((k, i) => {
-      if (i && k - keys[i - 1] > 120) { const gx = (keys[i - 1] + 60) * 1000; mn.push({ x: gx, y: null }); mx.push({ x: gx, y: null }); av.push({ x: gx, y: null }); }
-      const v = buckets.get(k), x = k * 1000 + 30000;
+      if (i && k - keys[i - 1] > 2 * step) { const gx = (keys[i - 1] + step) * 1000; mn.push({ x: gx, y: null }); mx.push({ x: gx, y: null }); av.push({ x: gx, y: null }); }
+      const v = buckets.get(k), x = k * 1000 + step * 500;
       mn.push({ x, y: Math.min(...v) }); mx.push({ x, y: Math.max(...v) }); av.push({ x, y: mean(v) });
     });
     clearEmpty("c-today");
-    $("#today-stat").innerHTML = `Average <strong>${fmt(T.avg)} bpm</strong> · range ${T.min}–${T.max} bpm · ${keys.length} minute${keys.length === 1 ? "" : "s"} with data`;
+    $("#today-stat").innerHTML = `Average <strong>${fmt(T.avg)} bpm</strong> · range ${T.min}–${T.max} bpm`;
+    $("#th-line-key").textContent = step === 60 ? "Per-minute average" : "5-minute average";
+    $("#th-rest-key").textContent = B.own ? "Your resting HR" : "Archive resting HR";
+    $("#th-rest-key").parentElement.hidden = !B.rhr?.mean;      // no line drawn, so no key for it
     const color = tok("--m-hr-ui");
     const o = baseOptions({ y: { grace: "10%" }, plugins: { avgLine: { value: B.rhr?.mean } } });
     const x0 = Math.min(T.first, Date.now() - 2 * 36e5), x1 = Date.now();
@@ -1225,9 +1226,9 @@
     mount("c-today", {
       type: "line",
       data: { datasets: [
-        { label: "Min", data: mn, borderWidth: 0, pointRadius: 0, spanGaps: false },
-        { label: "Max", data: mx, borderWidth: 0, pointRadius: 0, fill: "-1", backgroundColor: alpha(color, 0.18), spanGaps: false },
-        { label: "Average", data: av, borderColor: color, backgroundColor: color, borderWidth: 1.5, pointRadius: (c) => { const d = c.dataset.data; const i = c.dataIndex; return d[i]?.y != null && d[i - 1]?.y == null && d[i + 1]?.y == null ? 1.5 : 0; }, pointHoverRadius: 4, tension: 0.25, spanGaps: false },
+        { label: "Min", data: mn, borderWidth: 0, pointRadius: 0, spanGaps: false, tension: 0.4 },
+        { label: "Max", data: mx, borderWidth: 0, pointRadius: 0, fill: "-1", backgroundColor: alpha(color, 0.1), spanGaps: false, tension: 0.4 },
+        { label: "Average", data: av, borderColor: color, backgroundColor: color, borderWidth: 2, borderCapStyle: "round", borderJoinStyle: "round", pointRadius: (c) => { const d = c.dataset.data; const i = c.dataIndex; return d[i]?.y != null && d[i - 1]?.y == null && d[i + 1]?.y == null ? 1.5 : 0; }, pointHoverRadius: 4, pointHoverBorderColor: tok("--surface"), pointHoverBorderWidth: 2, tension: 0.4, spanGaps: false },
       ] },
       options: o,
       plugins: [avgLine, crosshair],

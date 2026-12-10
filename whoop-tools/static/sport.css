@@ -461,3 +461,10 @@ body[data-view="home"] .hv { display: none; }
   .dial__sub { font-size: 0.6875rem; }
   .home__title { font-size: 1.5rem; }
 }
+
+/* My Day heart rate: the live number and trace, without the side scale */
+.bpm__limits { display: none; }
+.monitor__title { font-family: var(--mono); font-weight: 500; font-size: 0.6875rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-3); }
+.card__stat { color: var(--text-3); }
+.card__stat strong { color: var(--text); font-family: var(--num); font-weight: 700; font-size: 1.0625rem; }
+.legend li[hidden] { display: none; }

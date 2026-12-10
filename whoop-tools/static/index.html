@@ -26,14 +26,14 @@
 </script>
 <link rel="preload" href="/static/funnel-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/static/funnel-display.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/static/app.css?v=9">
-<link rel="stylesheet" href="/static/sport.css?v=9">
+<link rel="stylesheet" href="/static/app.css?v=11">
+<link rel="stylesheet" href="/static/sport.css?v=11">
 <script src="/static/chart.umd.js" defer></script>
-<script src="/static/app.js?v=9" defer></script>
-<script src="/static/heart.js?v=9" defer></script>
-<script src="/static/stress.js?v=9" defer></script>
-<script src="/static/training.js?v=9" defer></script>
-<script src="/static/home.js?v=9" defer></script>
+<script src="/static/app.js?v=11" defer></script>
+<script src="/static/heart.js?v=11" defer></script>
+<script src="/static/stress.js?v=11" defer></script>
+<script src="/static/training.js?v=11" defer></script>
+<script src="/static/home.js?v=11" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -329,9 +329,9 @@
                 <p class="card__stat" id="today-stat"></p>
               </div>
               <ul class="legend" aria-label="Chart key">
-                <li><span class="line-key" style="--c:var(--m-hr-ui)"></span>Per-minute average</li>
+                <li><span class="line-key" style="--c:var(--m-hr-ui)"></span><span id="th-line-key">Per-minute average</span></li>
                 <li><span class="band-key band-key--hr"></span>Min–max</li>
-                <li><span class="dash-key"></span>Archive resting HR</li>
+                <li><span class="dash-key"></span><span id="th-rest-key">Resting HR</span></li>
               </ul>
             </header>
             <div class="chart chart--md"><canvas id="c-today" role="img"></canvas></div>
