@@ -435,12 +435,7 @@
             data: last30.map((r) => r[m.key]), borderColor: color, borderWidth: 1.75, cubicInterpolationMode: "monotone",
             pointRadius: (c) => (c.dataIndex === last30.length - 1 ? 3 : 0), pointBackgroundColor: color,
             pointHoverRadius: 4, pointHoverBorderWidth: 2, pointHoverBorderColor: tok("--surface"), spanGaps: true,
-            fill: true,
-            backgroundColor: (ctx) => {
-              const a = ctx.chart.chartArea; if (!a) return "transparent";
-              const g = ctx.chart.ctx.createLinearGradient(0, a.top, 0, a.bottom);
-              g.addColorStop(0, alpha(color, 0.22)); g.addColorStop(1, alpha(color, 0)); return g;
-            },
+            fill: false,
           }],
         },
         options: opts,
@@ -469,7 +464,7 @@
       o.plugins.tooltip.displayColors = true;
       const c = mount("c-rec", {
         type: "bar",
-        data: { labels, datasets: [{ data: scores, backgroundColor: (ctx) => vgrad(zc[zoneOf(scores[ctx.dataIndex])], 1, 0.45)(ctx), hoverBackgroundColor: scores.map((s) => zc[zoneOf(s)]), borderRadius: 4, borderSkipped: "start", categoryPercentage: 0.8, barPercentage: 0.88, maxBarThickness: 16 }] },
+        data: { labels, datasets: [{ data: scores, backgroundColor: scores.map((s) => zc[zoneOf(s)]), hoverBackgroundColor: scores.map((s) => zc[zoneOf(s)]), borderRadius: 2, borderSkipped: "start", categoryPercentage: 0.8, barPercentage: 0.88, maxBarThickness: 16 }] },
         options: o,
         plugins: [avgLine],
       });
@@ -501,14 +496,14 @@
       data: {
         labels: rows.map((r) => dShort.format(+day(r.created_at))),
         datasets: [
-          { label: "Daily", data: vals, borderColor: alpha(color, 0.4), backgroundColor: alpha(color, 0.4), borderWidth: 1.25, cubicInterpolationMode: "monotone", pointRadius: 0, pointHoverRadius: 3, spanGaps: true, pointStyle: "circle" },
-          { label: "7-day average", data: avg7, borderColor: color, backgroundColor: (ctx) => { const a = ctx.chart.chartArea; if (!a) return color; const g = ctx.chart.ctx.createLinearGradient(0, a.top, 0, a.bottom); g.addColorStop(0, alpha(color, 0.18)); g.addColorStop(1, alpha(color, 0)); return g; }, fill: "origin", borderWidth: 2.25, cubicInterpolationMode: "monotone", pointRadius: 0, pointHoverRadius: 4, pointHoverBorderWidth: 2, pointHoverBorderColor: tok("--surface"), spanGaps: true, pointStyle: "circle" },
+          { label: "Daily", data: vals, borderColor: "transparent", backgroundColor: alpha(color, 0.55), borderWidth: 0, showLine: false, pointRadius: 2.25, pointHoverRadius: 4, spanGaps: true, pointStyle: "circle" },
+          { label: "7-day average", data: avg7, borderColor: color, backgroundColor: color, fill: false, borderWidth: 2, borderCapStyle: "round", cubicInterpolationMode: "monotone", pointRadius: 0, pointHoverRadius: 4, pointHoverBorderWidth: 2, pointHoverBorderColor: tok("--surface"), spanGaps: true, pointStyle: "circle" },
         ],
       },
       options: o,
       plugins: [band, crosshair],
     });
-    c.canvas.setAttribute("aria-label", `${name} over the last ${RANGE} days: average ${fmt(m)} ${unit}, from ${fmt(Math.min(...nums(vals)))} to ${fmt(Math.max(...nums(vals)))} ${unit}. Thin line is daily, thick line is the 7-day average.`);
+    c.canvas.setAttribute("aria-label", `${name} over the last ${RANGE} days: average ${fmt(m)} ${unit}, from ${fmt(Math.min(...nums(vals)))} to ${fmt(Math.max(...nums(vals)))} ${unit}. Dots are daily values; the line is the 7-day average.`);
   }
 
   /* ───────── Sleep ───────── */
@@ -606,7 +601,7 @@
     };
     const c = mount("c-strain", {
       type: "bar",
-      data: { labels: rows.map((r) => dShort.format(+day(r.start))), datasets: [{ data: vals, backgroundColor: vgrad(tok("--m-strain"), 1, 0.35), hoverBackgroundColor: tok("--m-strain"), borderRadius: 4, borderSkipped: "start", categoryPercentage: 0.8, barPercentage: 0.88, maxBarThickness: 16 }] },
+      data: { labels: rows.map((r) => dShort.format(+day(r.start))), datasets: [{ data: vals, backgroundColor: tok("--m-strain"), hoverBackgroundColor: tok("--m-strain"), borderRadius: 2, borderSkipped: "start", categoryPercentage: 0.8, barPercentage: 0.88, maxBarThickness: 16 }] },
       options: o,
       plugins: [avgLine],
     });

@@ -468,3 +468,4 @@ body[data-view="home"] .hv { display: none; }
 .card__stat { color: var(--text-3); }
 .card__stat strong { color: var(--text); font-family: var(--num); font-weight: 700; font-size: 1.0625rem; }
 .legend li[hidden] { display: none; }
+.dot-key { width: 6px; height: 6px; border-radius: 50%; background: var(--c); opacity: 0.7; display: inline-block; }
