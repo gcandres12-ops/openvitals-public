@@ -254,8 +254,6 @@
       $("#hv-rec-sub").textContent = sl ? `${fmt(sl.sleep_perf)}% sleep performance` : " ";
       $("#hv-rec-zone").textContent = { good: "High", fair: "Moderate", low: "Low", none: "No score" }[z];
     }
-    const total = Object.values(DATA.counts || {}).reduce((a, b) => a + b, 0);
-    $("#hv-count").textContent = n0.format(total);
     canvas.setAttribute("aria-label", `Animated heart${hrNow ? ` beating at ${hrNow} beats per minute` : ""}.`);
     renderSleep();
   }
