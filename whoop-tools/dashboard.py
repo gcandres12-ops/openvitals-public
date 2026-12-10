@@ -132,6 +132,16 @@ def summary():
         c.close()
 
 
+@app.route("/api/training")
+def training_load():
+    import readiness, training
+    c = db.connect()
+    try:
+        return jsonify({"load": _safe(training.summary, c), "readiness": _safe(readiness.evaluate, c)})
+    finally:
+        c.close()
+
+
 @app.route("/api/live")
 def live():
     c = db.connect()

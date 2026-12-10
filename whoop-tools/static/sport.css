@@ -1,0 +1,285 @@
+/* ─────────────────────────────────────────────────────────────
+   Sport layer (loaded after app.css; delete this file and its <link>
+   to go back to the quiet look).
+   Bold numbers in Funnel Display, Funnel Sans for text, DM Mono for
+   labels. Dark slate ground, teal for interaction, one colour per metric:
+   recovery green, strain amber, sleep blue, heart red. No violet.
+   ───────────────────────────────────────────────────────────── */
+
+@font-face { font-family: "Funnel Display"; font-style: normal; font-weight: 300 800; font-display: swap; src: url("/static/funnel-display.woff2") format("woff2"); }
+@font-face { font-family: "Funnel Sans"; font-style: normal; font-weight: 300 800; font-display: swap; src: url("/static/funnel-sans.woff2") format("woff2"); }
+@font-face { font-family: "DM Mono"; font-style: normal; font-weight: 400; font-display: swap; src: url("/static/dm-mono-400.woff2") format("woff2"); }
+@font-face { font-family: "DM Mono"; font-style: normal; font-weight: 500; font-display: swap; src: url("/static/dm-mono-500.woff2") format("woff2"); }
+
+:root {
+  --g1: #08090b; --g2: #0f1214; --g3: #161b1e; --g4: #1f262a; --g5: #263036; --g6: #2f3a41;
+  --g7: #3e4b53; --g8: #56646c; --g9: #6b7a82; --g10: #7d8b93; --g11: #b7c2c8; --g12: #f2f6f7;
+
+  --bg: var(--g1);
+  --surface: #0e1113;
+  --surface-2: #13171a;
+  --surface-3: #1b2125;
+  --border: #20282d;
+  --border-strong: #303b42;
+  --grid: rgb(255 255 255 / 0.055);
+  --text: var(--g12);
+  --text-2: var(--g11);
+  --text-3: #8c9aa1;            /* 6.4:1 on --bg */
+
+  --accent: #2fd5bf;
+  --accent-ink: #04201c;
+  --focus: var(--accent);
+
+  --good: #36e07f;
+  --fair: #ffb020;
+  --low: #ff4d5e;
+
+  --m-hr-ui: #ff4d5e;
+  --m-hr-text: #ff8790;
+  --m-hr: var(--m-hr-ui);
+  --m-hrv: #4ea8ff;
+  --m-rhr: #ff8a5c;
+  --m-spo2: #4fd4ff;
+  --m-temp: #ffd23f;
+  --m-resp: #2fd5bf;
+  --m-strain: #ffb020;
+  --m-battery: #36e07f;
+  --m-run: #ff7438;
+  --m-ride: #4ea8ff;
+
+  --stage-deep: #2f6bff;
+  --stage-rem: #4fd4ff;
+  --stage-light: #a3cbff;
+  --stage-awake: #3e4b53;
+
+  --zone-0: #2f3a41;
+  --zone-1: #4ea8ff;
+  --zone-2: #2fd5bf;
+  --zone-3: #ffd23f;
+  --zone-4: #ff8a3d;
+  --zone-5: #ff4d5e;
+
+  --hv-ink: 242,246,247;
+  --hv-glow: 255,77,94;
+  --hv-lime: #ff4d5e;
+
+  --radius: 16px;
+  --radius-sm: 10px;
+
+  --font: "Funnel Sans", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --display: "Funnel Display", "Funnel Sans", ui-sans-serif, sans-serif;
+  --mono: "DM Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --track: 0;
+}
+
+:root[data-theme="light"] {
+  --g1: #f4f6f6; --g2: #eef1f1; --g3: #e5e9ea; --g4: #dbe1e2; --g5: #d0d7d9; --g6: #c3ccce;
+  --g7: #aab5b8; --g8: #8d999d; --g9: #6f7c80; --g10: #647175; --g11: #46525a; --g12: #0d1417;
+  --bg: var(--g1);
+  --surface: #ffffff;
+  --surface-2: #f8fafa;
+  --surface-3: #e9eeef;
+  --border: #dde3e5;
+  --border-strong: #c6cfd2;
+  --grid: rgb(0 0 0 / 0.06);
+  --text-3: #5f6c71;            /* 5.2:1 on --bg */
+  --accent: #0d7480;
+  --accent-ink: #ffffff;
+  --good: #1a8a4c;
+  --fair: #b26a00;
+  --low: #d42a3a;
+  --m-hr-ui: #e3384a;
+  --m-hr-text: #c42234;
+  --m-hrv: #1f6fe0;
+  --m-rhr: #d9541f;
+  --m-spo2: #0a86b0;
+  --m-temp: #a87400;
+  --m-resp: #0d7480;
+  --m-strain: #c27100;
+  --m-battery: #1a8a4c;
+  --m-run: #e0531f;
+  --m-ride: #1f6fe0;
+  --stage-deep: #1f4fd6;
+  --stage-rem: #0a86b0;
+  --stage-light: #8db8f5;
+  --stage-awake: #c6cfd2;
+  --zone-0: #dde3e5; --zone-1: #1f6fe0; --zone-2: #0d9488; --zone-3: #d9a400; --zone-4: #e0681f; --zone-5: #d42a3a;
+  --hv-ink: 13,20,23;
+  --hv-glow: 227,56,74;
+  --hv-lime: #e3384a;
+}
+
+/* ───────── Type ───────── */
+body { font: 400 0.9375rem/1.5 var(--font); font-feature-settings: "tnum"; }
+.num, .tnum, dd, td { font-variant-numeric: tabular-nums; }
+
+/* Every big number: Funnel Display, heavy and tight. */
+.bpm__num, .ring__num, .vital__num, .glance__val, .headline__num, .co__num, .hv-card__num,
+.battery__num, .load__big, .driver__val, .stress__level {
+  font-family: var(--display); font-weight: 750; letter-spacing: -0.035em; font-variant-numeric: tabular-nums;
+}
+.bpm__num { font-size: clamp(4.5rem, 7vw, 6.5rem); line-height: 0.9; }
+.ring__num { font-size: 3.25rem; }
+.vital__num { font-size: 2.25rem; }
+.glance__val { font-size: 2rem; }
+.headline__num { font-size: 3rem; }
+.co__num { font-size: clamp(2.5rem, 3.4vw, 3.5rem); }
+.hv-card__num { font-size: 3rem; }
+.battery__num { font-size: 2.25rem; }
+
+/* Headings */
+.greeting, .hv__title, .title, .subhead h2 { font-family: var(--display); font-weight: 700; letter-spacing: -0.02em; }
+.greeting { font-size: 2rem; line-height: 1.1; }
+.hv__title { font-size: 2rem; line-height: 1.1; }
+.title, .subhead h2 { font-size: 1.375rem; line-height: 1.2; }
+.section__meta { color: var(--text-3); }
+
+/* Labels: small mono caps, the instrument-panel voice. */
+.card__title, .monitor__title, .mlabel, .vital__label, .glance__label, .co__label, .hv-card__label,
+.mstats dt, .kv dt, .load__stats dt, .load__label, .eyebrow, .hv__eyebrow, .nav__label, .table th,
+.driver__name, .console__title, .hv__pulse-head, .battery__label, .coverage__day, .zone__name {
+  font-family: var(--mono); font-weight: 500; font-size: 0.6875rem; line-height: 1.4;
+  letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3);
+}
+.card__title, .monitor__title, .console__title { color: var(--text-2); }
+.zone__name small, .mlabel span { text-transform: none; letter-spacing: 0; }
+.card__hint, .card__stat, .monitor__src, .fine { font-size: 0.8125rem; }
+code, .log { font-family: var(--mono); }
+
+/* ───────── Sidebar ───────── */
+.side { background: var(--bg); border-right: 1px solid var(--border); }
+.brand__name { font-family: var(--display); font-weight: 700; font-size: 1.125rem; letter-spacing: -0.01em; }
+.nav { gap: 2px; }
+.nav a {
+  position: relative; height: 36px; padding: 0 12px; margin-left: -12px; border-radius: var(--radius-sm);
+  font-weight: 500; transition: color 150ms, background-color 150ms;
+}
+.nav a[aria-current="true"] { color: var(--text); background: var(--surface-3); }
+.nav a[aria-current="true"]::before {
+  content: ""; position: absolute; left: 0; top: 9px; bottom: 9px; width: 3px; border-radius: 0 3px 3px 0; background: var(--accent);
+}
+
+/* ───────── Buttons ───────── */
+.btn, .resync { height: 36px; padding: 0 14px; border-radius: var(--radius-sm); font-weight: 600;
+  transition: background-color 150ms, border-color 150ms, transform 140ms var(--ease-out), box-shadow 150ms; }
+.btn--primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn:not(:disabled):active, .resync:not(:disabled):active, .icon-btn:not(:disabled):active, .hv-btn:not(:disabled):active { transform: translateY(0) scale(0.97); }
+.icon-btn, .hv-btn { width: 36px; height: 36px; border-radius: var(--radius-sm); }
+.period, .seg, .hv__rail { border-radius: 12px; }
+.period__btn, .seg label { border-radius: 9px; height: 30px; }
+.period__btn[aria-pressed="true"], .seg input:checked + label { background: color-mix(in srgb, var(--accent) 16%, var(--surface-3)); color: var(--text); }
+.period__live { background: var(--accent); }
+
+/* ───────── Cards ───────── */
+.card {
+  background: linear-gradient(180deg, var(--surface-2), var(--surface) 160px);
+  border-color: var(--border); border-radius: var(--radius); padding: 24px;
+  transition: border-color 200ms;
+}
+.card__head { margin-bottom: 20px; }
+.grid { gap: 20px; }
+.vitals { gap: 20px; }
+.vital { padding: 20px; }
+
+/* A coloured top edge names the metric a card is about. */
+.card--monitor, .card--readiness, .card--load { position: relative; overflow: hidden; }
+.card--monitor::before, .card--readiness::before, .card--load::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--edge, var(--border-strong));
+}
+.card--monitor { --edge: var(--m-hr-ui); }
+.card--readiness { --edge: var(--zc, var(--good)); }
+.card--load { --edge: var(--zc, var(--accent)); }
+.card--monitor[data-live="true"] { background: linear-gradient(180deg, color-mix(in srgb, var(--m-hr-ui) 9%, var(--surface-2)), var(--surface) 220px); }
+
+/* ───────── Rings ───────── */
+.ring { width: 184px; height: 184px; }
+.ring__track { stroke: var(--surface-3); stroke-width: 11; }
+.ring__value { stroke-width: 11; }
+.ring__unit { font-family: var(--display); font-weight: 600; }
+
+/* ───────── Live heart rate ───────── */
+.card--monitor[data-live="true"] .bpm__num { color: var(--m-hr-ui); }
+.bpm__unit { font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 12px; }
+.mstats dd, .kv--grid dd { font-family: var(--display); font-weight: 650; font-size: 1.0625rem; }
+.pill { font-family: var(--mono); font-size: 0.6875rem; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase;
+  height: 24px; padding: 0 10px; border-radius: 999px; background: var(--surface-3); }
+.pill[data-state="live"] { background: color-mix(in srgb, var(--m-hr-ui) 16%, transparent); }
+
+/* ───────── Status chips ───────── */
+.status-chip { height: 26px; padding: 0 10px; border-radius: 999px; font-family: var(--mono); font-size: 0.6875rem;
+  letter-spacing: 0.08em; text-transform: uppercase; background: color-mix(in srgb, var(--zc, var(--text-3)) 15%, transparent); }
+
+/* ───────── Bars, tables, badges ───────── */
+.zone__track, .strainbar__track, .coverage__bar, .ref { height: 8px; border-radius: 4px; }
+.zone__fill, .strainbar__fill { border-radius: 4px; }
+.stagebar { height: 12px; border-radius: 6px; }
+.table th { padding-top: 12px; padding-bottom: 12px; }
+.table td { padding-top: 14px; padding-bottom: 14px; }
+.src-badge { font-family: var(--mono); font-weight: 500; border-radius: 4px; padding: 2px 6px; }
+.src-manual { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
+.src-import { background: color-mix(in srgb, var(--m-ride) 18%, transparent); color: var(--m-ride); }
+:root[data-theme="light"] .src-whoop { color: #0a7a52; }
+:root[data-theme="light"] .src-strava { color: #c23f00; }
+
+/* ───────── Training load card ───────── */
+.load { display: grid; grid-template-columns: auto minmax(0, 1.1fr) minmax(0, 1.4fr); gap: 32px; align-items: center; }
+.load__ring { display: grid; place-items: center; }
+.ring--load .ring__value { stroke: var(--zc, var(--accent)); }
+.ring--load[data-zone="good"] { --zc: var(--good); }
+.ring--load[data-zone="fair"] { --zc: var(--fair); }
+.ring--load[data-zone="low"] { --zc: var(--low); }
+.ring__stack { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.ring__cap { font-family: var(--mono); font-size: 0.625rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3); }
+.load__stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 24px; margin: 0; }
+.load__stats > div { padding-top: 12px; border-top: 1px solid var(--border); min-width: 0; }
+.load__stats dd { margin: 6px 0 0; display: flex; align-items: baseline; gap: 6px; }
+.load__stats dd small { font-family: var(--mono); font-size: 0.6875rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-3); }
+.load__big { font-size: 2.25rem; line-height: 1; }
+.load__big--word { font-size: 1.5rem; letter-spacing: -0.02em; color: var(--zc, var(--text)); }
+.load__big--word[data-zone="good"] { --zc: var(--good); }
+.load__big--word[data-zone="fair"] { --zc: var(--fair); }
+.load__big--word[data-zone="low"] { --zc: var(--low); }
+.load__big--word[data-zone="none"] { --zc: var(--text-2); }
+.load__chart { display: flex; flex-direction: column; gap: 10px; min-width: 0; align-self: stretch; }
+.chart--load { height: 100%; min-height: 200px; flex: 1; }
+.card--load .fine { padding-top: 20px; margin-top: 20px; border-top: 1px solid var(--border); }
+.card--load[hidden] { display: none; }
+@media (max-width: 1180px) {
+  .load { grid-template-columns: auto minmax(0, 1fr); }
+  .load__chart { grid-column: 1 / -1; }
+}
+@media (max-width: 760px) {
+  .load { grid-template-columns: 1fr; justify-items: stretch; gap: 24px; }
+  .load__ring { justify-self: center; }
+  .ring { width: 168px; height: 168px; }
+  .load__big { font-size: 1.875rem; }
+  .card { padding: 18px; }
+  .greeting, .hv__title { font-size: 1.625rem; }
+  .bpm__num { font-size: 4.5rem; }
+}
+
+/* ───────── Heart view ───────── */
+.hv__pulse, .hv__timeline { border-radius: var(--radius); background: color-mix(in srgb, var(--surface) 88%, transparent);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.hv__side { border-left: 1px solid var(--border); padding-left: 28px; }
+.hv-mode[aria-checked="true"], .hv-mode[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 16%, var(--surface-3)); }
+@media (max-width: 1180px) { .hv__side { border-left: 0; border-top: 1px solid var(--border); } }
+@media (max-width: 760px) {
+  .side { border-right: 0; }
+  .tabbar a[aria-current] { color: var(--accent); }
+  .tabbar a[data-tab="heart"][aria-current] { color: var(--m-hr-ui); }
+}
+@media (max-width: 1024px) { .side { border-right: 0; } .nav a { margin-left: 0; } .nav a[aria-current="true"]::before { display: none; } }
+
+/* ───────── Pointer feedback ───────── */
+@media (hover: hover) {
+  .card:hover { border-color: var(--border-strong); }
+  .btn:hover, .resync:hover, .icon-btn:hover, .hv-btn:hover { transform: translateY(-1px); }
+  .btn--primary:hover { background: var(--accent); opacity: 1; box-shadow: 0 6px 20px -8px color-mix(in srgb, var(--accent) 70%, transparent); }
+  .nav a:hover { background: var(--surface-2); }
+  .nav a[aria-current="true"]:hover { background: var(--surface-3); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn, .resync, .icon-btn, .hv-btn { transition: none; }
+  .btn:hover, .resync:hover, .icon-btn:hover, .hv-btn:hover { transform: none; }
+}

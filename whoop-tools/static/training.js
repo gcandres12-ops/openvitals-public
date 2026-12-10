@@ -1,0 +1,87 @@
+/* Training load card: /api/training -> ring (acute:chronic), 7-day totals, 12-week effort bars. */
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const root = document.documentElement;
+  const tok = (n) => getComputedStyle(root).getPropertyValue(n).trim();
+  const fmt = (v, d = 0) => (v == null ? "—" : Number(v).toLocaleString(undefined, { maximumFractionDigits: d, minimumFractionDigits: d }));
+  const ZONE = { easing: "fair", steady: "good", building: "fair", spike: "low" };
+  const READY = { primed: "good", balanced: "good", strained: "fair", rundown: "low", learning: "none" };
+  let chart = null, data = null;
+
+  function ring(ratio, zone) {
+    const v = $("#load-ring-v"), C = 2 * Math.PI * 52;
+    const frac = ratio == null ? 0 : Math.min(ratio / 2, 1);  // 0..2.0 fills the ring
+    v.setAttribute("stroke-dasharray", `${(frac * C).toFixed(1)} ${C.toFixed(1)}`);
+    $("#load-ring").dataset.zone = zone || "none";
+  }
+
+  function draw() {
+    const L = data && data.load;
+    const canvas = $("#c-load");
+    if (!L || !window.Chart || !canvas) return;
+    const run = tok("--m-run"), ride = tok("--m-ride"), t3 = tok("--text-3"), grid = tok("--grid");
+    const labels = L.weeks.map((w) => new Date(w.week + "T12:00").toLocaleDateString(undefined, { day: "numeric", month: "short" }));
+    const pick = (k) => L.weeks.map((w) => Math.round(w.sports[k]?.load || 0));
+    const other = L.weeks.map((w) => Math.round(Object.entries(w.sports).filter(([k]) => k !== "running" && k !== "cycling").reduce((a, [, v]) => a + v.load, 0)));
+    const font = { family: getComputedStyle(document.body).fontFamily, size: 11 };
+    const ds = [
+      { label: "Running", data: pick("running"), backgroundColor: run },
+      { label: "Cycling", data: pick("cycling"), backgroundColor: ride },
+    ];
+    if (other.some(Boolean)) ds.push({ label: "Other", data: other, backgroundColor: t3 });
+    ds.forEach((d) => Object.assign(d, { borderRadius: 3, borderSkipped: false, maxBarThickness: 22, categoryPercentage: 0.72, barPercentage: 0.9 }));
+    chart?.destroy();
+    chart = new Chart(canvas, {
+      type: "bar", data: { labels, datasets: ds },
+      options: {
+        responsive: true, maintainAspectRatio: false, animation: matchMedia("(prefers-reduced-motion: reduce)").matches ? false : { duration: 600 },
+        plugins: { legend: { display: false }, tooltip: { mode: "index", intersect: false, titleFont: font, bodyFont: font,
+          callbacks: { footer: (items) => `Total ${items.reduce((a, i) => a + i.parsed.y, 0)}` } } },
+        scales: {
+          x: { stacked: true, grid: { display: false }, border: { display: false }, ticks: { color: t3, font, maxRotation: 0, autoSkipPadding: 12 } },
+          y: { stacked: true, grid: { color: grid }, border: { display: false }, ticks: { color: t3, font, maxTicksLimit: 4 } },
+        },
+      },
+    });
+  }
+
+  function render(d) {
+    data = d;
+    const L = d.load, R = d.readiness;
+    const card = $("#load-card");
+    if (!L) { card.hidden = true; return; }
+    card.hidden = false;
+    const zc = ZONE[L.zone] || "none";
+    $("#load-ratio").textContent = L.ratio == null ? "—" : fmt(L.ratio, 2);
+    $("#load-chip").dataset.zone = zc;
+    card.dataset.zone = zc;
+    $("#load-chip-text").textContent = L.zone_label;
+    ring(L.ratio, zc);
+    $("#load-acute").textContent = fmt(L.acute);
+    $("#load-chronic").textContent = fmt(L.chronic);
+    $("#load-run").textContent = fmt(L.week_sports.running?.km ?? 0, 1);
+    $("#load-ride").textContent = fmt(L.week_sports.cycling?.km ?? 0, 1);
+    $("#load-hours").textContent = fmt(L.week_hours, 1);
+    const ready = $("#load-ready");
+    ready.textContent = R ? R.headline : "—";
+    ready.dataset.zone = R ? (READY[R.level] || "none") : "none";
+    ready.title = R ? R.summary : "";
+    const last = new Date(L.last.start).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+    const learn = R && R.level === "learning" ? ` Readiness needs ${R.needs_nights} nights of strap sleep (${R.baseline_nights} so far).` : "";
+    $("#load-note").textContent =
+      `Effort is Strava's Relative Effort; ${L.estimated} of ${L.sessions} sessions had none and are estimated from moving time. ` +
+      `Last workout ${last} (${L.last.days_ago === 0 ? "today" : L.last.days_ago + " d ago"}). Strava was imported once, so new workouts won't appear until the next import.${learn}`;
+    draw();
+  }
+
+  async function load() {
+    try {
+      const r = await fetch("/api/training", { cache: "no-store" });
+      if (r.ok) render(await r.json());
+    } catch { /* offline copy: the card stays as is */ }
+  }
+
+  new MutationObserver(() => draw()).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", load); else load();
+  setInterval(load, 5 * 60 * 1000);
+})();
