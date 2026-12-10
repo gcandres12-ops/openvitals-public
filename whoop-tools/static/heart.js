@@ -40,6 +40,7 @@
   const heartLink = $('.nav a[data-view="heart"]');
   function route() {
     const h = location.hash;
+    const from = document.body.dataset.view;   // coming from Home or Heart: jump, don't scroll the whole page
     const heart = h === "#heart";
     const home = !h || h === "#home";
     document.body.dataset.view = heart ? "heart" : home ? "home" : "dash";
@@ -60,7 +61,7 @@
     } else {
       const t = document.getElementById(h.slice(1));
       if (h === "#overview" || h === "#today") requestAnimationFrame(() => scrollTo(0, 0));
-      else if (t) requestAnimationFrame(() => t.scrollIntoView({ block: "start" }));
+      else if (t) requestAnimationFrame(() => t.scrollIntoView({ block: "start", behavior: from === "dash" ? "smooth" : "instant" }));
     }
   }
   addEventListener("hashchange", route);
