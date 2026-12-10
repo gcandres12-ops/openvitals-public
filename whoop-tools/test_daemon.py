@@ -742,15 +742,44 @@ class DecodeTest(unittest.TestCase):
         c.executescript(decode.EXTRA)
         for t in ("ble_hr", "cloud_hr_pending"):
             c.execute(f"DELETE FROM {t}")
-        c.executemany("INSERT INTO ble_hr(ts,hr,rr_ms) VALUES(?,?,'')", [(10.0, 50), (11.0, 51), (99.0, 60)])
-        c.executemany("INSERT INTO cloud_hr_pending(ts) VALUES(?)", [(10.0,), (11.0,), (12.0,)])  # 12: gone since
+        c.executemany("INSERT INTO ble_hr(ts,hr,rr_ms) VALUES(?,?,?)",
+                      [(10.0, 50, "1200"), (11.0, 52, "1150"), (15.0, 54, ""), (21.0, 70, "860"), (99.0, 60, "")])
+        c.executemany("INSERT INTO cloud_hr_pending(ts) VALUES(?)", [(11.0,), (22.0,), (25.0,)])  # 22, 25: gone since
         c.commit()
         sent = []
-        d1 = types.SimpleNamespace(upsert=lambda table, cols, rows, chunk=100: sent.extend((r["ts"], r["hr"]) for r in rows))
-        self.assertEqual(cloud_sync.push_late_hr(c, d1, batch=2), 2)
-        self.assertEqual(sent, [(10.0, 50), (11.0, 51)])
+        d1 = types.SimpleNamespace(upsert=lambda table, cols, rows, chunk=100: sent.extend((r["ts"], r["hr"], r["rr_ms"]) for r in rows))
+        # the 10-second buckets those seconds fall in go up whole, rebuilt from every row stored
+        self.assertEqual(cloud_sync.push_late_hr(c, d1), 2)
+        self.assertEqual(sent, [(10, 52, "1200 1150"), (20, 70, "860")])
         self.assertEqual(c.execute("SELECT COUNT(*) n FROM cloud_hr_pending").fetchone()["n"], 0)
         self.assertEqual(cloud_sync.push_late_hr(c, d1), 0)
+
+    def test_heart_rate_goes_up_in_whole_ten_second_buckets(self):
+        import cloud_sync
+        c = db.connect()
+        c.execute("DELETE FROM ble_hr")
+        c.executemany("INSERT INTO ble_hr(ts,hr,rr_ms) VALUES(?,?,?)", [(1000.0 + i, 60 + i % 3, "1000") for i in range(25)])
+        db.set_state(c, "cloud_hr_ts", "995.5")            # a watermark from the per-second days
+        c.commit()
+        sent = []
+        d1 = types.SimpleNamespace(upsert=lambda table, cols, rows, chunk=100: sent.extend(r["ts"] for r in rows))
+        self.assertEqual(cloud_sync.push_hr(c, d1, fast=True), 2)
+        self.assertEqual(sent, [1000, 1010])                # 1020-1024 is still filling: it waits
+        self.assertEqual(float(db.get_state(c, "cloud_hr_ts")), 1020)
+        self.assertEqual(cloud_sync.push_hr(c, d1, fast=True), 0)
+
+    def test_unchanged_rows_are_not_sent_again(self):
+        import cloud_sync
+        c = db.connect()
+        sent = []
+        d1 = types.SimpleNamespace(upsert=lambda table, cols, rows, chunk=100: sent.append([dict(r)["key"] for r in rows]))
+        rows = [{"key": "a", "value": "1"}, {"key": "b", "value": "2"}]
+        self.assertEqual(cloud_sync.push_changed(c, d1, "t", "meta", "key,value", rows, ["key"]), 2)
+        self.assertEqual(cloud_sync.push_changed(c, d1, "t", "meta", "key,value", rows, ["key"]), 0)
+        rows[1]["value"] = "3"
+        self.assertEqual(cloud_sync.push_changed(c, d1, "t", "meta", "key,value", rows, ["key"]), 1)
+        self.assertEqual(cloud_sync.push_changed(c, d1, "t", "meta", "key,value", rows, ["key"], force=True), 2)
+        self.assertEqual(sent, [["a", "b"], ["b"], ["a", "b"]])
 
     def test_other_record_versions_are_not_read_as_heart_rate(self):
         # version 25 is a block of raw sensor samples: byte 14 there is not a heart rate

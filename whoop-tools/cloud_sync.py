@@ -11,6 +11,10 @@ Run:
   python cloud_sync.py          # full: archive tables + everything new from the strap
   python cloud_sync.py --fast   # quick: only new strap heart rate, battery, logs, sync state
   python cloud_sync.py --auto   # what the launchd job runs: --fast, plus a full push every 25 min
+  python cloud_sync.py --force  # full, and resend rows even if they haven't changed (e.g. a new D1)
+
+Only rows that changed since the last push are sent, and heart rate goes up as 10-second
+buckets, to stay well under D1's free 100,000 written rows a day.
 
 The cloud dashboard (worker/) reads this database. Run --fast every few minutes
 (launchd: com.whoop.cloudsync.plist) so your phone stays current.
@@ -38,8 +42,10 @@ SCHEMA = [
  sleep.SCHEMA,
  EST_TABLE,
  stress.SCHEMA,
- "CREATE INDEX IF NOT EXISTS idx_ble_hr_ts ON ble_hr(ts)",
 ]
+# Cloudflare D1's free plan allows 100,000 written rows a day, and an index on a written column
+# counts as one more. ts is already the primary key, so this index only doubled every write.
+DROP = ["DROP INDEX IF EXISTS idx_ble_hr_ts"]
 MIGRATIONS = ["ALTER TABLE api_workout ADD COLUMN zone_raw TEXT"]  # safe to fail if present
 # The strap's clock (rtc) starts again after a reboot, so it can't order rows. These carry the
 # order the Mac saw them in: `seen` for battery reports, `seq` (the local rowid) for log lines.
@@ -123,26 +129,94 @@ def has(c, t):
     return c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (t,)).fetchone() is not None
 
 
+# The cloud copy of the strap's heart rate is one row per BUCKET seconds instead of one a
+# second: the bucket's average heart rate and every beat (RR interval) in it, so HRV can still be
+# worked out from it. At 1 Hz the strap alone wrote ~86,000 rows a day, close to D1's free limit.
+BUCKET = 10
+
+
+def hr_buckets(c, lo, hi):
+    """Buckets starting in [lo, hi), from the local per-second rows."""
+    return c.execute(
+        f"SELECT CAST(ts / {BUCKET} AS INTEGER) * {BUCKET} AS ts, CAST(ROUND(AVG(hr)) AS INTEGER) AS hr, "
+        "COALESCE(GROUP_CONCAT(NULLIF(rr_ms, ''), ' '), '') AS rr_ms "
+        f"FROM ble_hr WHERE ts >= ? AND ts < ? AND hr > 0 GROUP BY CAST(ts / {BUCKET} AS INTEGER) ORDER BY ts",
+        (lo, hi)).fetchall()
+
+
+def push_hr(c, d1, fast):
+    """Complete buckets after the watermark (`cloud_hr_ts`, the end of the last bucket pushed).
+    The bucket still filling waits for the next run."""
+    mark = float(db.get_state(c, "cloud_hr_ts", "0") or 0)
+    if fast and mark == 0:
+        mark = time.time() - 2 * 86400  # first fast run: last two days only
+    lo = math.ceil(mark / BUCKET) * BUCKET   # a watermark from the per-second days: next whole bucket
+    newest = c.execute("SELECT MAX(ts) FROM ble_hr").fetchone()[0]
+    if newest is None:
+        return 0
+    hi = math.floor(newest / BUCKET) * BUCKET
+    if hi <= lo:
+        return 0
+    rows = hr_buckets(c, lo, hi)
+    d1.upsert("ble_hr", "ts,hr,rr_ms", rows, chunk=200)
+    db.set_state(c, "cloud_hr_ts", str(hi))
+    return len(rows)
+
+
 def push_late_hr(c, d1, batch=5000):
-    """Heart rate decode.py filled in behind the watermark (stored history read late): push
-    those rows, then forget them. Returns how many went up."""
+    """Heart rate decode.py filled in behind the watermark (stored history read late): push the
+    buckets those seconds fall in again, rebuilt from every row now stored, then forget them.
+    Returns how many buckets went up."""
     if not has(c, "cloud_hr_pending"):
         return 0
     sent = 0
     while True:
-        late = c.execute("SELECT p.ts, h.hr, h.rr_ms FROM cloud_hr_pending p LEFT JOIN ble_hr h ON h.ts = p.ts "
-                         "ORDER BY p.ts LIMIT ?", (batch,)).fetchall()
+        late = [r[0] for r in c.execute("SELECT ts FROM cloud_hr_pending ORDER BY ts LIMIT ?", (batch,))]
         if not late:
             return sent
-        rows = [r for r in late if r["hr"] is not None]
+        want = {math.floor(t / BUCKET) * BUCKET for t in late}
+        rows = [r for r in hr_buckets(c, min(want), max(want) + BUCKET) if r["ts"] in want]
         if rows:
             d1.upsert("ble_hr", "ts,hr,rr_ms", rows, chunk=200)
-        c.executemany("DELETE FROM cloud_hr_pending WHERE ts = ?", [(r["ts"],) for r in late])
+        c.executemany("DELETE FROM cloud_hr_pending WHERE ts = ?", [(t,) for t in late])
         c.commit()
         sent += len(rows)
 
 
-def main(fast=False):
+def only_changed(c, name, rows, key, force=False):
+    """The rows that differ from what the last push of `name` sent (D1 counts a rewrite of an
+    unchanged row as a write). `key` names the primary-key columns. Returns (rows, commit):
+    call commit() once the rows are in D1."""
+    import hashlib
+    try:
+        seen = {} if force else json.loads(db.get_state(c, f"cloud_sent_{name}") or "{}")
+    except ValueError:
+        seen = {}
+    now, out = {}, []
+    for r in rows:
+        d = dict(r)
+        k = "|".join(str(d[x]) for x in key)
+        h = hashlib.sha1(json.dumps({x: v for x, v in d.items() if x != "computed_at"},
+                                    sort_keys=True, default=str).encode()).hexdigest()[:16]
+        now[k] = h
+        if seen.get(k) != h:
+            out.append(r)
+    keep = {**seen, **now} if len(seen) < 5000 else now
+
+    def commit():
+        db.set_state(c, f"cloud_sent_{name}", json.dumps(keep))
+    return out, commit
+
+
+def push_changed(c, d1, name, table, cols, rows, key, force=False, chunk=100):
+    rows, commit = only_changed(c, name, rows, key, force)
+    if rows:
+        d1.upsert(table, cols, rows, chunk=chunk)
+    commit()
+    return len(rows)
+
+
+def main(fast=False, force=False):
     e = env()
     token = e.get("CF_API_TOKEN")
     dbid = e.get("CF_D1_DATABASE_ID")
@@ -164,18 +238,16 @@ def main(fast=False):
                 d1.q(m, ok_fail=True)
             for table, cols in ARCHIVE.items():
                 rows = c.execute(f"SELECT {cols} FROM {table}").fetchall()
-                pushed[table] = d1.upsert(table, cols, rows)
+                pushed[table] = push_changed(c, d1, table, table, cols, rows, [cols.split(",")[0]], force)
             prof = c.execute(f"SELECT key,value FROM api_profile WHERE key IN ({','.join('?' * len(PROFILE_KEYS))})", PROFILE_KEYS).fetchall()
-            pushed["api_profile"] = d1.upsert("api_profile", "key,value", prof)
+            pushed["api_profile"] = push_changed(c, d1, "api_profile", "api_profile", "key,value", prof, ["key"], force)
+        if not db.get_state(c, "cloud_hr_index_dropped"):
+            for q in DROP:
+                d1.q(q, ok_fail=True)
+            db.set_state(c, "cloud_hr_index_dropped", "1")
 
-        # Strap heart rate: incremental from a watermark kept in the local DB.
-        mark = float(db.get_state(c, "cloud_hr_ts", "0") or 0)
-        if fast and mark == 0:
-            mark = time.time() - 2 * 86400  # first fast run: last two days only
-        hr = c.execute("SELECT ts,hr,rr_ms FROM ble_hr WHERE ts > ? ORDER BY ts", (mark,)).fetchall()
-        pushed["ble_hr"] = d1.upsert("ble_hr", "ts,hr,rr_ms", hr, chunk=200)
-        if hr:
-            db.set_state(c, "cloud_hr_ts", str(hr[-1]["ts"]))
+        # Strap heart rate: 10-second buckets, incremental from a watermark kept in the local DB.
+        pushed["ble_hr"] = push_hr(c, d1, fast)
         pushed["ble_hr"] += push_late_hr(c, d1)
 
         if (has(c, "device_soc") or has(c, "device_logs")) and not db.get_state(c, "cloud_device_schema"):
@@ -188,17 +260,18 @@ def main(fast=False):
             db.add_columns(c, [("device_soc", "seen", "REAL")])      # a database decode.py hasn't touched since
             soc = c.execute("SELECT rtc,soc_pct,subsystem,seen FROM device_soc "
                             "ORDER BY COALESCE(seen, 0) DESC, rtc DESC LIMIT 200").fetchall()
-            pushed["device_soc"] = d1.upsert("device_soc", "rtc,soc_pct,subsystem,seen", soc)
+            pushed["device_soc"] = push_changed(c, d1, "device_soc", "device_soc", "rtc,soc_pct,subsystem,seen", soc, ["rtc"], force)
         if has(c, "device_logs"):
             logs = c.execute("SELECT rtc,subsystem,replace(message, char(0), '') AS message, rowid AS seq "
                              "FROM device_logs ORDER BY rowid DESC LIMIT 120").fetchall()
-            pushed["device_logs"] = d1.upsert("device_logs", "rtc,subsystem,message,seq", logs)
+            pushed["device_logs"] = push_changed(c, d1, "device_logs", "device_logs", "rtc,subsystem,message,seq", logs,
+                                                 ["rtc", "subsystem", "message"], force)
 
         # last nights' sleep (sleep.py): small, so the last 30 go up every run
         if has(c, "sleep_night"):
             d1.q(sleep.SCHEMA)
             nights = c.execute(f"SELECT {sleep.COLS} FROM sleep_night ORDER BY date DESC LIMIT 30").fetchall()
-            pushed["sleep_night"] = d1.upsert("sleep_night", sleep.COLS, nights)
+            pushed["sleep_night"] = push_changed(c, d1, "sleep_night", "sleep_night", sleep.COLS, nights, ["date"], force)
 
         # strap score estimates (scores.py): every version, small, changes through the day
         if has(c, "estimates"):
@@ -207,7 +280,9 @@ def main(fast=False):
                 db.set_state(c, "cloud_est_schema", "1")
             est = c.execute("SELECT date,kind,version,value,ok,why,row,inputs,computed_at FROM estimates "
                             "WHERE computed_at > ?", (float(db.get_state(c, "cloud_est_ts", "0") or 0),)).fetchall()
-            pushed["estimates"] = d1.upsert("estimates", "date,kind,version,value,ok,why,row,inputs,computed_at", est)
+            # scores.update() runs every few minutes and stamps computed_at even when nothing changed
+            pushed["estimates"] = push_changed(c, d1, "estimates", "estimates", "date,kind,version,value,ok,why,row,inputs,computed_at",
+                                               est, ["date", "kind", "version"], force)
             if est:
                 db.set_state(c, "cloud_est_ts", str(max(r["computed_at"] for r in est)))
         # stress monitor (stress.py): windows that changed since the last push (today and yesterday)
@@ -240,7 +315,7 @@ def main(fast=False):
                 {"load": training.summary(c), "readiness": readiness.evaluate(c)}, default=str)})
         except Exception as ex:
             print("home snapshot error:", ex)
-        d1.upsert("meta", "key,value", meta)
+        pushed["meta"] = push_changed(c, d1, "meta", "meta", "key,value", meta, ["key"], force)
         c.commit()
         print("cloud sync complete:", ", ".join(f"{k} {v}" for k, v in pushed.items()), f"-> D1 {dbid[:8]}…")
     finally:
@@ -265,4 +340,4 @@ if __name__ == "__main__":
     if "--auto" in sys.argv:
         auto()
     else:
-        main(fast="--fast" in sys.argv)
+        main(fast="--fast" in sys.argv, force="--force" in sys.argv)
