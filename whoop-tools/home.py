@@ -40,6 +40,12 @@ def summary(c, now=None):
     out = scores.update(c, days=2, now=now).get(today.isoformat(), {})   # 0.2 s; keeps today current
 
     sl, rc, st = _dial(out.get("sleep")), _dial(out.get("recovery")), _dial(out.get("strain"))
+    start = scores.first_day(c)
+    if start and today.isoformat() < start:
+        # the strap first read too late today for the day to be covered: scores start tomorrow
+        for d in (sl, rc, st):
+            if d["value"] is None:
+                d["why"] = "Starts tomorrow, your first full day worn"
     vit = vitals(c, today, (rc.get("row") or {}), (sl.get("row") or {}))
     if sl.get("row"):
         r = sl["row"]

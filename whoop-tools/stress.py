@@ -340,6 +340,9 @@ def update(c=None, now=None):
             c.executemany(f"INSERT OR REPLACE INTO stress({COLS}) VALUES({cols})",
                           [(w["ts"], d, w["state"], None, w["hr"], w["rmssd"], w["n_rr"], w["move"], time.time())
                            for w in windows(c, d, now=b_end) if w["ts"] + WINDOW > (first_reading(c) or 0)])
+        first = first_reading(c)
+        if first:                          # windows from before the first reading (noise deleted since)
+            c.execute("DELETE FROM stress WHERE ts + ? <= ?", (WINDOW, first))
         for date in (_shift(today, -1), today):
             b = baseline(c, date, now) if date != today else cached_baseline(c, date, now)
             d = day(c, date, now, base=b)

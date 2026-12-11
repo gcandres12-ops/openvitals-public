@@ -79,6 +79,13 @@ def add_motion(c, accel, after=None):
 
 OFF_GAP = 10          # seconds between two consecutive records that mean "not stored": off the wrist
 TEMP_OK = (100, 500)  # raw skin temperature counts outside this are not a reading
+# Off the wrist without telling: on a desk or the charger the strap keeps recording, and its
+# optical sensor reads noise as a heart rate (10 Dec 2026: 11 hours at ~127 bpm, temperature
+# 180-199 raw, no steps). Worn, this strap reads 280-380 raw (about 28-38 C); off, room
+# temperature. A stretch this long under COLD_RAW is off the wrist, whatever the strap says.
+COLD_RAW = 250        # raw counts, about 25 C
+COLD_MIN = 10         # minutes in a row
+COLD_LEAD_S = 180     # the strap takes a few minutes to cool after it comes off: count them too
 MAX_STEP = 20         # the counter adds up to ~13 at once (it credits a walk once it is sure); more is a jump
 
 
@@ -152,6 +159,44 @@ def add_strap(c, recs):
     top = max(new)
     if not last or top > last[0]:
         _put(c, "strap_last", json.dumps([top, new[top]["ts"], new[top]["steps_total"]]))
+
+
+def mark_cold(c, since=None):
+    """Find stretches the strap was too cold to be on a wrist (COLD_RAW for COLD_MIN minutes),
+    store them as off-wrist and delete the heart rate recorded in them (optical noise).
+    The deleted spans are queued for cloud_sync (cloud_hr_drop) so the phone site loses them too.
+    Returns the number of heart-rate rows deleted."""
+    since = since if since is not None else 0
+    rows = c.execute("SELECT minute, temp_sum * 1.0 / temp_n t FROM strap_min WHERE temp_n > 0 AND minute >= ? "
+                     "ORDER BY minute", (since,)).fetchall()
+    runs, cur = [], None
+    for r in rows:
+        if r["t"] < COLD_RAW:
+            if cur and r["minute"] - cur[1] <= 120:
+                cur[1] = r["minute"]
+            else:
+                cur = [r["minute"], r["minute"]]
+                runs.append(cur)
+        else:
+            cur = None
+    spans = [(a - COLD_LEAD_S, b + 60) for a, b in runs if (b - a) / 60 + 1 >= COLD_MIN]
+    dropped = 0
+    for a, b in spans:
+        # one row per stretch: fold in any stored stretch it overlaps (an ongoing one seen again)
+        for r in c.execute("SELECT start, end FROM offwrist WHERE end >= ? AND start <= ?", (a, b)).fetchall():
+            a, b = min(a, r["start"]), max(b, r["end"])
+        c.execute("DELETE FROM offwrist WHERE end >= ? AND start <= ?", (a, b))
+        c.execute("INSERT INTO offwrist(start, end) VALUES(?, ?)", (a, b))
+        dropped += c.execute("DELETE FROM ble_hr WHERE ts >= ? AND ts < ?", (a, b)).rowcount
+    if spans:
+        q = json.loads(db.get_state(c, "cloud_hr_drop") or "[]")
+        _put(c, "cloud_hr_drop", json.dumps(_merge(q + [[a, b] for a, b in spans])))
+    return dropped
+
+
+def cold_spans(c, a, b):
+    """Off-wrist spans overlapping [a, b) (all kinds), for skipping heart rate inside them."""
+    return [(r["start"], r["end"]) for r in c.execute("SELECT start, end FROM offwrist WHERE end > ? AND start < ?", (a, b))]
 
 
 def _strap_rec(inner):
@@ -440,7 +485,10 @@ def backfill_history(c, rows):
     """
     hist, newest_ts = 0, None
     by_second, accel = {}, {}
-    add_strap(c, [p for p in map(_strap_rec, rows) if p])
+    recs = [p for p in map(_strap_rec, rows) if p]
+    add_strap(c, recs)
+    if recs:
+        mark_cold(c, since=min(p["ts"] for p in recs) - 3600)
     for inner in rows:
         if inner and inner[0] == whoop.T_HISTORICAL and len(inner) > 1 and inner[1] == HR_RECORD_VERSION:
             p = whoop.parse_historical(inner)
@@ -462,7 +510,10 @@ def backfill_history(c, rows):
     # 70-85 thousand rows a run while the strap replayed 2025).
     mark = float(db.get_state(c, "cloud_hr_ts") or 0)
     late = []
+    off = cold_spans(c, min(by_second), max(by_second) + 1) if by_second else []
     for ts in sorted(by_second):
+        if any(a <= ts < b for a, b in off):
+            continue                      # off the wrist: what the sensor read there is noise
         if c.execute("SELECT 1 FROM ble_hr WHERE ts >= ? AND ts < ? LIMIT 1", (ts, ts + 1)).fetchone():
             continue
         # The strap ticks a little faster than once a second, so now and then two records carry

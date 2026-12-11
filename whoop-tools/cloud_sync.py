@@ -278,6 +278,15 @@ def main(fast=False, force=False):
                          f"AND version = {lit(r['version'])}")
             db.set_state(c, "cloud_purged_before", str(first))
 
+        # Heart rate deleted here as noise (the strap off the wrist, decode.mark_cold): delete
+        # the same 10-second buckets in D1, then forget the spans.
+        drop = json.loads(db.get_state(c, "cloud_hr_drop") or "[]")
+        for lo, hi in drop:
+            d1.q(f"DELETE FROM ble_hr WHERE ts >= {int(math.ceil(lo / BUCKET) * BUCKET)} AND ts < {int(hi)}")
+        if drop:
+            db.set_state(c, "cloud_hr_drop", "[]"); c.commit()
+        pushed["hr_dropped_spans"] = len(drop)
+
         # Strap heart rate: 10-second buckets, incremental from a watermark kept in the local DB.
         pushed["ble_hr"] = push_hr(c, d1, fast)
         pushed["ble_hr"] += push_late_hr(c, d1)

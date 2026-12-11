@@ -753,6 +753,9 @@ def update(c=None, days=7, version=None, now=None, only=None):
         start = first_day(c)
         if not start:
             return {}
+        # scores for days before the first scored day (the first reading moved later: readings
+        # deleted as noise) no longer stand; cloud_sync deletes them from D1 too
+        c.execute("DELETE FROM estimates WHERE date < ?", (start,))
         dates = [_shift(today, -i) for i in range(days - 1, -1, -1)]
         dates = [d for d in dates if d >= start and (not only or d == only)]
         out = {}

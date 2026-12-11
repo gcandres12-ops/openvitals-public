@@ -85,6 +85,12 @@ def minutes(c, a, b):
         i = int((r["ts"] - a) // 60)
         if 0 <= i < n:
             hr[i].append(r["hr"])
+    # off the wrist (the strap's own gaps, or too cold to be worn: decode.mark_cold) is no data,
+    # not sleep: a strap lying on the desk is as still as a sleeper
+    if _has(c, "offwrist"):
+        for r in c.execute("SELECT start, end FROM offwrist WHERE end > ? AND start < ?", (a, b)):
+            for i in range(max(0, int((r["start"] - a) // 60)), min(n, int((r["end"] - a) // 60) + 1)):
+                move[i], hr[i] = None, []
     return move, [statistics.median(h) if len(h) >= 10 else None for h in hr]
 
 
@@ -233,6 +239,9 @@ def update(c=None, now=None):
                 continue
             n = night(c, morning, now)
             if not n:
+                # a night stored earlier that the data no longer shows (its minutes turned out to
+                # be the strap off the wrist): drop it
+                c.execute("DELETE FROM sleep_night WHERE date = ?", (time.strftime("%Y-%m-%d", time.localtime(morning)),))
                 continue
             old = c.execute("SELECT status FROM sleep_night WHERE date=?", (n["date"],)).fetchone()
             if old and old["status"] == "done" and n["status"] != "done":
