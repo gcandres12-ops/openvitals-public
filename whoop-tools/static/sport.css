@@ -822,3 +822,25 @@ body[data-page="device"] .side__device { color: var(--text); border-color: var(-
 
 /* the date and greeting only on Home; other pages start with their own title */
 body[data-view="dash"] .topbar { display: none; }
+
+/* ───────── Readability and touch (design review, 11 Dec) ─────────
+   1. The day-view button sits in its own strip above the graph, never on the axis labels.
+   2. On a phone every control is at least 44 px to tap; small text links keep their look and
+      get a larger invisible hit area instead.
+   3. No text under 11 px. */
+.dv-host { margin-top: 40px; }
+.dv-open { top: -40px; right: 0; width: 36px; height: 36px; opacity: 1; }
+.dv-open::after { content: ""; position: absolute; inset: -5px; }
+.dial__num small { font-size: max(0.3em, 11px); }
+
+.ring__cap, .act__strain small, .hm__months, .src-badge, .src-whoop, .src-strava, .src-manual, .src-import { font-size: 0.6875rem; }
+.hm__days { font-size: 0.6875rem; }
+
+@media (max-width: 760px) {
+  .tabbar a { font-size: 0.6875rem; }
+  .side__device, .side__theme, .home__sync { width: 44px; height: 44px; }
+  .btn, .ins__tabs a, #alarm-time, .skip { min-height: 44px; }
+  .btn-sm { height: auto; }
+  .brand, .datepick, .home__more { position: relative; }
+  .brand::after, .datepick::after, .home__more::after { content: ""; position: absolute; left: -4px; right: -4px; top: 50%; height: 44px; transform: translateY(-50%); }
+}
