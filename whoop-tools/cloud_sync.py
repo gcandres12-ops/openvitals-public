@@ -236,6 +236,11 @@ def main(fast=False, force=False):
     acct = e.get("CF_ACCOUNT_ID") or discover_account(token)
     d1 = D1(token, acct, dbid)
     c = db.connect()
+    # Autocommit: every local write here (a watermark, a sent-rows note) is saved at once.
+    # Held in one transaction, the database stayed locked for writing through every upload
+    # to D1, minutes when D1 was slow or refusing writes, and decode gave up on it ("database
+    # is locked"): the night of 10-11 Dec 2026 sat undecoded until the next pass.
+    c.isolation_level = None
     try:
         pushed = {}
 
@@ -311,6 +316,10 @@ def main(fast=False, force=False):
         # last nights' sleep (sleep.py): small, so the last 30 go up every run
         if has(c, "sleep_night"):
             d1.q(sleep.SCHEMA)
+            if not db.get_state(c, "cloud_sleep_trace"):      # the per-minute trace came later
+                d1.q("ALTER TABLE sleep_night ADD COLUMN trace TEXT", ok_fail=True)
+                db.set_state(c, "cloud_sleep_trace", "1")
+            db.add_columns(c, [("sleep_night", "trace", "TEXT")])
             nights = c.execute(f"SELECT {sleep.COLS} FROM sleep_night ORDER BY date DESC LIMIT 30").fetchall()
             pushed["sleep_night"] = push_changed(c, d1, "sleep_night", "sleep_night", sleep.COLS, nights, ["date"], force)
 
