@@ -18,3 +18,11 @@ def env(path=None):
                     k, v = line.split("=", 1)
                     e[k.strip()] = v.strip()
     return e
+
+
+def code_mtime():
+    """Newest modification time of this app's Python files. The always-on services compare it
+    with what they started with and restart when it moves: a service still running old code
+    once rewrote last night without its new per-minute trace (11 Dec 2026)."""
+    import glob
+    return max((os.path.getmtime(f) for f in glob.glob(os.path.join(HERE, "*.py"))), default=0.0)

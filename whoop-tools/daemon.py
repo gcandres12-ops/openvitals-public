@@ -27,7 +27,7 @@ Run:  python daemon.py                 # Ctrl-C to stop
 Keep it running with launchd: see com.whoop.daemon.plist.
 """
 import argparse, asyncio, contextlib, json, os, signal, sys, threading, time
-import db, whoop, collector, alarm
+import config, db, whoop, collector, alarm
 
 LOCK = collector.LIVE_LOCK
 
@@ -89,6 +89,7 @@ class Daemon:
         self.reconnect_by = self.heartbeat + self.idle_restart
         self._skew = time.time() - time.monotonic()
         self.restart = self._restart
+        self.code_seen = config.code_mtime()
         self.c = None
         self.stop = asyncio.Event()
         self.drain_now = asyncio.Event()
@@ -418,6 +419,10 @@ class Daemon:
     # ---------------- housekeeping (no Bluetooth) ----------------
     async def housekeeping(self):
         while not self.stop.is_set():
+            # code updated on disk: start again on it (between jobs, so nothing is half written)
+            if config.code_mtime() > self.code_seen + 1:
+                self.code_seen = config.code_mtime()
+                self.restart("code changed on disk")
             for name, every, fn in self.jobs:
                 key = f"daemon_last_{name}"
                 try:

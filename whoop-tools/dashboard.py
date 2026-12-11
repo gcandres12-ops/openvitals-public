@@ -5,6 +5,7 @@ The front end lives in static/ (index.html, app.css, app.js, vendored Chart.js) 
 works fully offline. This file only serves it plus two JSON endpoints.
 """
 import json, time, os, sys, subprocess, threading, uuid
+import config
 import datetime as dt
 from flask import Flask, jsonify, request, send_from_directory
 import alerts, db, learn, metrics, scores, sleep, stress
@@ -603,9 +604,22 @@ def index():
     return r
 
 
+def _code_watch():
+    """Restart on a code update (launchd's KeepAlive starts it again), so the dashboard never
+    serves data with an older module's columns."""
+    seen = config.code_mtime()
+    while True:
+        time.sleep(10)
+        if config.code_mtime() > seen + 1:
+            time.sleep(2)                 # let a multi-file update finish writing
+            print("code changed on disk: restarting")
+            os._exit(3)
+
+
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 8787))
     print(f"Dashboard: http://localhost:{port}")
     if not DEMO:
         threading.Thread(target=_cloud_resync_watch, daemon=True).start()
+        threading.Thread(target=_code_watch, daemon=True).start()
     app.run(host="127.0.0.1", port=port, debug=False)
