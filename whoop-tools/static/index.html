@@ -26,17 +26,17 @@
 </script>
 <link rel="preload" href="/static/funnel-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/static/funnel-display.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/static/app.css?v=29">
-<link rel="stylesheet" href="/static/sport.css?v=29">
+<link rel="stylesheet" href="/static/app.css?v=30">
+<link rel="stylesheet" href="/static/sport.css?v=30">
 <script src="/static/chart.umd.js" defer></script>
-<script src="/static/app.js?v=29" defer></script>
-<script src="/static/heart.js?v=29" defer></script>
-<script src="/static/stress.js?v=29" defer></script>
-<script src="/static/training.js?v=29" defer></script>
-<script src="/static/home.js?v=29" defer></script>
-<script src="/static/insights.js?v=29" defer></script>
-<script src="/static/sleep.js?v=29" defer></script>
-<script src="/static/dayview.js?v=29" defer></script>
+<script src="/static/app.js?v=30" defer></script>
+<script src="/static/heart.js?v=30" defer></script>
+<script src="/static/stress.js?v=30" defer></script>
+<script src="/static/training.js?v=30" defer></script>
+<script src="/static/home.js?v=30" defer></script>
+<script src="/static/insights.js?v=30" defer></script>
+<script src="/static/sleep.js?v=30" defer></script>
+<script src="/static/dayview.js?v=30" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -335,22 +335,6 @@
             <ul class="hals" id="alerts-list"></ul>
             <p class="fine" id="alerts-note"></p>
           </article>
-          <!-- Silent alarm: only on the local dashboard (needs the strap service); hidden elsewhere -->
-          <article class="card span-12" aria-labelledby="alarm-h" id="alarm-card" hidden>
-            <header class="card__head">
-              <div>
-                <h3 id="alarm-h" class="card__title">Silent alarm</h3>
-                <p class="card__stat" id="alarm-status" aria-live="polite"></p>
-              </div>
-            </header>
-            <form class="alarm" id="alarm-form">
-              <label class="alarm__field"><span>Wake at</span><input type="time" id="alarm-time" required value="07:00"></label>
-              <label class="alarm__check"><input type="checkbox" id="alarm-daily" checked> Every day</label>
-              <button class="btn btn--primary" type="submit">Set alarm</button>
-              <button class="btn" type="button" id="alarm-off">Turn off</button>
-              <button class="btn btn--ghost" type="button" id="alarm-buzz">Test buzz</button>
-            </form>
-          </article>
         </div>
       </section>
 
@@ -548,6 +532,22 @@
               </ul>
             </header>
             <div class="chart chart--md"><canvas id="c-sleep" role="img"></canvas></div>
+          </article>
+          <!-- Silent alarm, at the bottom of Sleep: needs the strap service, so hidden on the phone site -->
+          <article class="card span-12" aria-labelledby="alarm-h" id="alarm-card" hidden>
+            <header class="card__head">
+              <div>
+                <h3 id="alarm-h" class="card__title">Silent alarm</h3>
+                <p class="card__stat" id="alarm-status" aria-live="polite"></p>
+              </div>
+            </header>
+            <form class="alarm" id="alarm-form">
+              <label class="alarm__field"><span>Wake at</span><input type="time" id="alarm-time" required value="07:00"></label>
+              <label class="alarm__check"><input type="checkbox" id="alarm-daily" checked> Every day</label>
+              <button class="btn btn--primary" type="submit">Set alarm</button>
+              <button class="btn" type="button" id="alarm-off">Turn off</button>
+              <button class="btn btn--ghost" type="button" id="alarm-buzz">Test buzz</button>
+            </form>
           </article>
         </div>
       </section>
