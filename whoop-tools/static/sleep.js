@@ -116,7 +116,14 @@
     const tot = { w: 0, r: 0, l: 0, d: 0 };
     for (let i = 0; i < L; i++) { const t = at(i) / 1000; if (t >= n.onset && t < n.wake && tot[tr.st[i]] != null) tot[tr.st[i]] += 60; }
     const asleep = tot.r + tot.l + tot.d || 1;
-    const hrPts = tr.hr.map((h, i) => ({ x: at(i) + step / 2, y: h }));
+    // the line is a 5-minute average (centred), so the trend reads through minute-to-minute noise;
+    // a minute with no reading stays a gap
+    const smooth = tr.hr.map((h, i) => {
+      if (h == null) return null;
+      const w = tr.hr.slice(Math.max(0, i - 2), i + 3).filter((x) => x != null);
+      return Math.round(w.reduce((s, x) => s + x, 0) / w.length);
+    });
+    const hrPts = smooth.map((h, i) => ({ x: at(i) + step / 2, y: h }));
     const hv = tr.hr.map((h, i) => [h, i]).filter(([h, i]) => h != null && at(i) / 1000 >= n.onset && at(i) / 1000 < n.wake);
     const lo = hv.reduce((m, x) => (m && m[0] <= x[0] ? m : x), null);
     n._hrMin = lo?.[0]; n._hrMinAt = lo ? at(lo[1]) : null;
@@ -125,7 +132,7 @@
       <div class="hy__key" role="group" aria-label="Stages: tap one to highlight it">
         ${STAGES.map((s) => `<button type="button" class="hy__chip" data-k="${s.k}" aria-pressed="${focus === s.k}" style="--c:var(${s.v})">
           <span class="hy__sw"></span><span class="hy__nm">${s.name}</span><span class="hy__v">${hm(tot[s.k])}</span><span class="hy__p">${s.k === "w" ? "" : `${Math.round(tot[s.k] / asleep * 100)}%`}</span></button>`).join("")}
-        <button type="button" class="hy__chip hy__chip--hr" data-hr aria-pressed="${showHr}" style="--c:var(--m-hr-ui)"><span class="hy__ln"></span><span class="hy__nm">Heart rate</span></button>
+        <button type="button" class="hy__chip hy__chip--hr" data-hr aria-pressed="${showHr}" style="--c:var(--m-hr-ui)"><span class="hy__ln"></span><span class="hy__nm">Heart rate, 5-min average</span></button>
       </div>
       <div class="hy__chart"><canvas id="c-hypno" role="img" aria-label="Sleep stages and heart rate, ${tm.format(n.onset * 1000)} to ${tm.format(n.wake * 1000)}. Asleep ${hm(n.asleep_s)}: light ${hm(tot.l)}, deep ${hm(tot.d)}, REM ${hm(tot.r)}; awake ${hm(tot.w)}."></canvas></div>
       <p class="hy__note">Light, deep and REM are estimated from your heart rate, how steady it is, and movement: the strap can't read brain waves, which is how a sleep lab tells them apart. When they happen follows your data; how much deep and REM is set to what typical adult nights show, so compare their timing, not their totals, from night to night. Asleep and awake are measured.</p>
@@ -133,7 +140,7 @@
 
     const C = Object.fromEntries(STAGES.map((s) => [s.k, tok(s.v)]));
     const font = { family: tok("--mono") || getComputedStyle(document.body).fontFamily, size: 10.5 };
-    const hrVals = tr.hr.filter((h) => h != null);
+    const hrVals = smooth.filter((h) => h != null).concat(n._hrMin != null ? [n._hrMin] : []);
     const hrMin = Math.min(...hrVals), hrMax = Math.max(...hrVals);
     // the stage rows take the whole plot; heart rate is drawn over them on its own scale
     const bands = {
@@ -182,6 +189,28 @@
         ctx.beginPath(); ctx.moveTo(px, a.top); ctx.lineTo(px, a.bottom); ctx.stroke(); ctx.restore();
       },
     };
+    // the night's lowest heart rate (the same minute as "Lowest heart rate" below the graph)
+    const low = {
+      id: "low",
+      afterDatasetsDraw(ch) {
+        if (!showHr || n._hrMinAt == null || n._hrMin == null) return;
+        const { ctx, chartArea: a, scales: { x, hr } } = ch;
+        const px = x.getPixelForValue(n._hrMinAt + step / 2), py = hr.getPixelForValue(n._hrMin);
+        const c = tok("--m-hr-ui");
+        ctx.save();
+        ctx.fillStyle = c; ctx.strokeStyle = tok("--surface"); ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(px, py, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        const label = `Lowest ${n._hrMin} bpm · ${tm.format(n._hrMinAt)}`;
+        ctx.font = `600 ${font.size}px ${font.family}`; ctx.textBaseline = "top";
+        const w = ctx.measureText(label).width;
+        // beside the dot, kept inside the plot (the stage names sit left of it)
+        ctx.textAlign = "left";
+        const tx = Math.max(a.left + 2, Math.min(px + 8, a.right - w - 2)), ty = Math.min(py + 6, a.bottom - font.size - 2);
+        ctx.lineWidth = 3; ctx.strokeStyle = tok("--surface"); ctx.strokeText(label, tx, ty);
+        ctx.fillStyle = tok("--m-hr-text") || c; ctx.fillText(label, tx, ty);
+        ctx.restore();
+      },
+    };
     charts.hypno?.destroy();
     charts.hypno = new Chart($("#c-hypno"), {
       type: "line",
@@ -201,7 +230,7 @@
               const i = it.dataIndex, k = tr.st[i], s = STAGES.find((x) => x.k === k);
               const r = runs.find((r) => i >= r.s && i < r.e);
               return [`${s ? s.name : "No data"}${r && s ? ` · ${hm((r.e - r.s) * 60)} (${tm.format(at(r.s))}–${tm.format(at(r.e))})` : ""}`,
-                      tr.hr[i] != null ? `Heart rate ${tr.hr[i]} bpm` : "Heart rate: no reading"];
+                      tr.hr[i] != null ? `Heart rate ${tr.hr[i]} bpm · 5-min average ${smooth[i]}` : "Heart rate: no reading"];
             },
           } } },
         scales: {
@@ -216,7 +245,7 @@
             ticks: { color: tok("--m-hr-text") || tok("--text-3"), font, maxTicksLimit: 5, callback: (v) => `${v}` } },
         },
       },
-      plugins: [bands, cross],
+      plugins: [bands, cross, low],
     });
 
     host.querySelectorAll(".hy__chip[data-k]").forEach((b) => b.addEventListener("click", () => {
