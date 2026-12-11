@@ -78,7 +78,9 @@
     const pts = hrMinutes(), vals = pts.map((p) => p.y).filter((v) => v != null);
     const color = css("--m-hr-ui") || css("--accent");
     $("#dv-title").textContent = "Heart rate";
-    const rest = DATA?.today?.resting;
+    const t = DATA?.today || {}, d = new Date();
+    const local = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const rest = !t.date || t.date === local ? t.resting : null;     // the phone site's copy says which day it is for
     $("#dv-stats").innerHTML = vals.length
       ? stat("Lowest", n0.format(Math.min(...vals)), "bpm") + stat("Average", n0.format(vals.reduce((a, b) => a + b, 0) / vals.length), "bpm")
         + stat("Highest", n0.format(Math.max(...vals)), "bpm") + stat("Resting", rest ? n0.format(rest) : "—", "bpm") + stat("Recorded", hm(vals.length))

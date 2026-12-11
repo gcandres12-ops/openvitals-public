@@ -404,6 +404,7 @@ async function summary(env, url) {
     pack_battery,
     logs: logs.results,
     today_hr: today.results,
+    today: todayStats(m.today_json),
     archive: { start: arch.results[0]?.a ?? null, end: arch.results[0]?.b ?? null },
     nights,
     estimates: estimates(est.results),
@@ -413,6 +414,12 @@ async function summary(env, url) {
     counts,
     coverage,
   };
+}
+
+// Today's resting heart rate and HRV, worked out on the Mac from every beat (cloud_sync today_json).
+// It carries the Mac's local date; the page uses it only when that date is today there.
+function todayStats(raw) {
+  try { return JSON.parse(raw || "null") || {}; } catch { return {}; }
 }
 
 // Same shape as scores.for_app() on the Mac: rows like the WHOOP tables, marked with `est`.

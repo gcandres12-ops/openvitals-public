@@ -348,6 +348,17 @@ def main(fast=False, force=False):
         counts = {t: c.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in ("api_recovery", "api_sleep", "api_cycle", "api_workout", "ble_hr", "ble_raw")}
         meta.append({"key": "local_counts", "value": json.dumps(counts)})
         meta.append({"key": "coverage", "value": json.dumps(metrics.coverage_days(c, 7))})   # Device page
+        # today's resting heart rate and HRV, the same numbers the Mac's /api/summary gives
+        # (from every beat, not the phone site's 10-second buckets)
+        try:
+            import learn
+            midnight, tomorrow = metrics.day_bounds(0)
+            st = metrics.day_stats(c, midnight, tomorrow, learn.high_hr(c)) or {}
+            meta.append({"key": "today_json", "value": json.dumps(dict(
+                {k: st.get(k) for k in ("rmssd", "n_rr", "resting", "high_s", "recorded_s")},
+                date=time.strftime("%Y-%m-%d")))})
+        except Exception as e:  # the stats are a nicety; never block the sync on them
+            print("today stats failed:", e)
         # Home screen and training load, computed here so the cloud app shows the same numbers
         try:
             import home, readiness, training
