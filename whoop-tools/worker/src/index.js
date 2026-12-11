@@ -341,7 +341,7 @@ async function summary(env, url) {
     DB.prepare("SELECT created_at,recovery_score,hrv_rmssd_ms,resting_hr,spo2,skin_temp_c FROM api_recovery WHERE recovery_score IS NOT NULL ORDER BY created_at DESC LIMIT ?").bind(HISTORY),
     DB.prepare("SELECT start,end,sleep_perf,sleep_efficiency,sleep_consistency,resp_rate,total_in_bed_ms,total_rem_ms,total_sws_ms,total_light_ms,total_awake_ms,disturbances FROM api_sleep WHERE COALESCE(nap,0)=0 AND total_in_bed_ms IS NOT NULL ORDER BY start DESC LIMIT ?").bind(HISTORY),
     DB.prepare("SELECT start,end,strain,avg_hr,max_hr,kilojoule FROM api_cycle WHERE strain IS NOT NULL ORDER BY start DESC LIMIT ?").bind(HISTORY),
-    DB.prepare("SELECT start,end,sport_name,strain,avg_hr,max_hr,kilojoule,distance_m,zone_raw,kcal FROM api_workout ORDER BY start DESC LIMIT ?").bind(HISTORY),
+    DB.prepare("SELECT start,end,sport_name,strain,avg_hr,max_hr,kilojoule,distance_m,zone_raw,kcal,source FROM api_workout ORDER BY start DESC LIMIT ?").bind(HISTORY),
     // the strap's clock restarts after a reboot: order by when the Mac saw the row
     DB.prepare("SELECT rtc,soc_pct FROM device_soc ORDER BY COALESCE(seen, 0), rtc"),
     DB.prepare("SELECT rtc,subsystem,message FROM device_logs ORDER BY COALESCE(seq, 0) DESC, rtc DESC LIMIT 60"),
