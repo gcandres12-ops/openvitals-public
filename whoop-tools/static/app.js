@@ -719,7 +719,7 @@
         <td class="num">${distTxt}${pace ? `<br><span class="muted small">${pace}</span>` : ""}</td>
         <td>${zoneBar(w.workout_zones)}</td>
         <td class="num">${fmt(w.avg_hr)} <span class="muted">bpm</span></td>
-        <td class="num">${w.kilojoule ? fmt(w.kilojoule / 4.184) : "—"} <span class="muted">kcal</span></td>
+        <td class="num">${w.kcal != null ? fmt(w.kcal) : w.kilojoule && w.kcal === undefined ? fmt(w.kilojoule / 4.184) : "—"} <span class="muted">kcal</span></td>
         <td>${isManual ? `<button class="wo-edit btn-sm" data-id="${esc(w.id)}" aria-label="Edit">✎</button> <button class="wo-del btn-sm btn-danger" data-id="${esc(w.id)}" aria-label="Delete">✕</button>` : ""}</td>
       </tr>`;
     }).join("");

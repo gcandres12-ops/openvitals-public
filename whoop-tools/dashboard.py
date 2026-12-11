@@ -45,7 +45,7 @@ def _clean(s):
 def summary():
     c = db.connect()
     try:
-        workouts = rows(c, "SELECT id,start,end,sport_name,strain,avg_hr,max_hr,kilojoule,"
+        workouts = rows(c, f"SELECT id,start,end,sport_name,strain,avg_hr,max_hr,kilojoule,ROUND({db.WORKOUT_KCAL_SQL}) AS kcal,"
                            "distance_m,zone_raw,source,suffer_score,notes "
                            "FROM api_workout ORDER BY start DESC LIMIT ?", HISTORY)
         # attach WHOOP-format zones and Strava per-workout zone seconds

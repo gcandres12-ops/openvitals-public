@@ -46,7 +46,8 @@ SCHEMA = [
 # Cloudflare D1's free plan allows 100,000 written rows a day, and an index on a written column
 # counts as one more. ts is already the primary key, so this index only doubled every write.
 DROP = ["DROP INDEX IF EXISTS idx_ble_hr_ts"]
-MIGRATIONS = ["ALTER TABLE api_workout ADD COLUMN zone_raw TEXT"]  # safe to fail if present
+MIGRATIONS = ["ALTER TABLE api_workout ADD COLUMN zone_raw TEXT",   # safe to fail if present
+              "ALTER TABLE api_workout ADD COLUMN kcal REAL"]
 # The strap's clock (rtc) starts again after a reboot, so it can't order rows. These carry the
 # order the Mac saw them in: `seen` for battery reports, `seq` (the local rowid) for log lines.
 DEVICE_MIGRATIONS = ["ALTER TABLE device_soc ADD COLUMN seen REAL", "ALTER TABLE device_logs ADD COLUMN seq INTEGER"]
@@ -55,7 +56,7 @@ ARCHIVE = {
  "api_recovery": "cycle_id,sleep_id,created_at,score_state,recovery_score,resting_hr,hrv_rmssd_ms,spo2,skin_temp_c",
  "api_sleep": "id,start,end,nap,resp_rate,sleep_perf,sleep_consistency,sleep_efficiency,total_in_bed_ms,total_awake_ms,total_light_ms,total_sws_ms,total_rem_ms,disturbances",
  "api_cycle": "id,start,end,score_state,strain,avg_hr,max_hr,kilojoule",
- "api_workout": "id,start,end,sport_name,score_state,strain,avg_hr,max_hr,kilojoule,distance_m,zone_raw",
+ "api_workout": "id,start,end,sport_name,score_state,strain,avg_hr,max_hr,kilojoule,distance_m,zone_raw,kcal",
 }
 PROFILE_KEYS = ("first_name",)  # only what the dashboard shows
 # Strava workouts carry no WHOOP zone_raw; their seconds per zone (workout_zones, from the heart-rate
@@ -65,7 +66,7 @@ WORKOUT_SQL = ("SELECT id,start,end,sport_name,score_state,strain,avg_hr,max_hr,
                "CASE WHEN COALESCE(zone_raw, '') IN ('', '{}', 'null') THEN "
                "(SELECT CASE WHEN COUNT(*) THEN json_object('workout_zones', json(json_group_object(zone, seconds))) END "
                " FROM workout_zones z WHERE z.workout_id = api_workout.id) "
-               "ELSE zone_raw END AS zone_raw FROM api_workout")
+               "ELSE zone_raw END AS zone_raw, ROUND(" + db.WORKOUT_KCAL_SQL + ") AS kcal FROM api_workout")
 META_KEYS = ("last_ble_sync", "api_since", "live_hr_now", "battery_now", "pack_battery_now", "stress_baseline")
 
 
@@ -252,6 +253,8 @@ def main(fast=False, force=False):
             for table, cols in ARCHIVE.items():
                 if table == "api_workout" and has(c, "workout_zones"):
                     rows = c.execute(WORKOUT_SQL).fetchall()
+                elif table == "api_workout":           # kcal is worked out, not stored (db.WORKOUT_KCAL_SQL)
+                    rows = c.execute(f"SELECT {cols.replace(',kcal', '')}, ROUND({db.WORKOUT_KCAL_SQL}) AS kcal FROM api_workout").fetchall()
                 else:
                     rows = c.execute(f"SELECT {cols} FROM {table}").fetchall()
                 pushed[table] = push_changed(c, d1, table, table, cols, rows, [cols.split(",")[0]], force)

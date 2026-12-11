@@ -187,3 +187,15 @@ if __name__ == "__main__":
     for t in ("api_sleep","api_recovery","api_cycle","api_workout","ble_hr","ble_raw"):
         n = c.execute(f"SELECT COUNT(*) n FROM {t}").fetchone()["n"]
         print(f"  {t:14s} {n} rows")
+
+
+# Calories for a workout, the same on the Mac and the phone site (kcal):
+#  - a Strava activity's own calories (strava_detail: runs have them only in the detailed activity)
+#  - else a Strava ride's "kilojoules": that is the WORK done at the pedals, and with the body about
+#    24% efficient, kJ of work ~ kcal burned (Strava shows it the same way); dividing by 4.184 made
+#    rides look 4 times too small
+#  - else WHOOP's kilojoule, which is energy burned: / 4.184
+WORKOUT_KCAL_SQL = ("CASE WHEN (SELECT d.calories FROM strava_detail d WHERE d.workout_id = api_workout.id) > 0 "
+                    "THEN (SELECT d.calories FROM strava_detail d WHERE d.workout_id = api_workout.id) "
+                    "WHEN COALESCE(api_workout.source, '') = 'strava' AND api_workout.kilojoule > 0 THEN api_workout.kilojoule "
+                    "WHEN api_workout.kilojoule > 0 THEN api_workout.kilojoule / 4.184 END")
