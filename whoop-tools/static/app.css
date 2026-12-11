@@ -1019,3 +1019,11 @@ dialog.bd::backdrop { background: rgba(0,0,0,.6); }
 .dv__key li { display: inline-flex; align-items: center; gap: 6px; }
 .dv__ln { width: 18px; height: 0; border-top: 2px solid var(--c); }
 .dv__key li + li .dv__ln { border-top-style: dashed; }
+
+/* ───────── Activity: Strava countdown (app.js stravaTick) ───────── */
+.wo-strava { display: inline-flex; align-items: center; gap: 6px; margin-left: 12px; font-family: var(--mono); font-size: 12px;
+  color: var(--text-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wo-strava__dot { width: 6px; height: 6px; border-radius: 50%; background: var(--good); }
+.wo-strava[data-state="due"] .wo-strava__dot { background: var(--fair); animation: pulse 1.2s ease-in-out infinite; }
+.wo-strava[data-state="err"] .wo-strava__dot { background: var(--low); }
+@media (max-width: 760px) { .wo-strava { order: 3; flex-basis: 100%; margin: 4px 0 0; } }

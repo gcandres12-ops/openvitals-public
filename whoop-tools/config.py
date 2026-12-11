@@ -26,3 +26,6 @@ def code_mtime():
     once rewrote last night without its new per-minute trace (11 Dec 2026)."""
     import glob
     return max((os.path.getmtime(f) for f in glob.glob(os.path.join(HERE, "*.py"))), default=0.0)
+
+
+STRAVA_EVERY = 3600   # seconds between Strava checks, counted from the last one (a Resync too)

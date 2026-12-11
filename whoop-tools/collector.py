@@ -108,18 +108,54 @@ def run_api():
     return True
 
 
+STRAVA_EVERY = config.STRAVA_EVERY
+
+
 def run_strava():
-    """Incremental Strava sync; never raises so a Strava failure can't break strap collection."""
+    """Incremental Strava sync; never raises so a Strava failure can't break strap collection.
+    Every attempt is stamped (strava_checked_at): the next one is due STRAVA_EVERY later, and the
+    Activity page counts down to it."""
     strava_tokens = os.path.join(HERE, ".strava_tokens.json")
     if not os.path.exists(strava_tokens):
         return True
+    ok = True
     try:
         import strava_sync
         strava_sync.sync()
     except Exception as ex:
         print("Strava sync error:", ex)
-        return False
-    return True
+        ok = False
+    try:
+        c = db.connect()
+        try:
+            db.set_state(c, "strava_checked_at", str(time.time()))
+            db.set_state(c, "strava_ok", "1" if ok else "0")
+            c.commit()
+        finally:
+            c.close()
+    except Exception as ex:
+        print("Strava stamp error:", ex)
+    return ok
+
+
+def strava_due(now=None):
+    """When the next Strava check is due (unix time), or None when Strava isn't connected."""
+    if not os.path.exists(os.path.join(HERE, ".strava_tokens.json")):
+        return None
+    c = db.connect()
+    try:
+        last = float(db.get_state(c, "strava_checked_at") or 0)
+    finally:
+        c.close()
+    return last + STRAVA_EVERY
+
+
+def run_strava_if_due():
+    """The daemon's job: run the Strava check once it is due (checked every minute)."""
+    due = strava_due()
+    if due is None or time.time() < due:
+        return True
+    return run_strava()
 
 def run_decode(quiet=False):
     # decode captured raw frames into structured tables (battery SOC, device logs, samples)

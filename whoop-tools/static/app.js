@@ -697,6 +697,7 @@
     const all = d.workout;
     const shown = woExpanded ? all : all.slice(0, 8);
     $("#wo-count").textContent = all.length ? `${all.length} recorded` : "";
+    stravaTick();
     const body = $("#wo-body");
     if (!all.length) {
       body.innerHTML = `<tr><td colspan="9"><div class="empty"><div><strong>No workouts yet</strong>Workouts from WHOOP or Strava appear here after a sync. Add a manual entry with the button above.</div></div></td></tr>`;
@@ -958,6 +959,26 @@
       renderLive(L);
       dispatchEvent(new CustomEvent("vitals:live", { detail: L }));
     } catch { /* server restarting; next poll retries */ }
+  }
+
+  /* ───────── Strava: countdown to the next check (Activity, beside the workout count) ───────── */
+  let stravaTimer = null;
+  function stravaTick() {
+    const box = $("#wo-strava"), txt = $("#wo-strava-text"), S = DATA?.strava;
+    if (!box) return;
+    if (!S?.next) { box.hidden = true; return; }
+    box.hidden = false;
+    const left = Math.round(S.next - Date.now() / 1000);
+    const last = S.checked ? ` · last ${dTime.format(S.checked * 1000)}` : "";
+    box.dataset.state = S.ok === false ? "err" : left <= 0 ? "due" : "ok";
+    if (left > 0) {
+      const m = Math.floor(left / 60), sec = String(left % 60).padStart(2, "0");
+      txt.textContent = `Strava: next check in ${m}:${sec}${last}`;
+    } else {
+      txt.textContent = DATA?.cloud ? `Strava: checking on your Mac…${last}` : `Strava: checking now…${last}`;
+    }
+    box.title = S.ok === false ? "The last Strava check failed; it is tried again on schedule. Resync checks now." : "Checked once an hour; Resync checks now.";
+    if (!stravaTimer) stravaTimer = setInterval(stravaTick, 1000);
   }
 
   /* ───────── Range control ───────── */
@@ -1439,7 +1460,7 @@
         const r = await fetch(summaryUrl(), { cache: "no-store" });
         if (!r.ok) return;
         const fresh = await r.json();
-        for (const k of ["today_hr", "today", "personal", "battery", "pack_battery", "sync", "counts", "soc", "logs", "stress", "alerts"]) DATA[k] = fresh[k];
+        for (const k of ["today_hr", "today", "today_ext_hr", "today_ext", "strava", "personal", "battery", "pack_battery", "sync", "counts", "soc", "logs", "stress", "alerts"]) DATA[k] = fresh[k];
         refreshedAt = Date.now();
         renderHeader(DATA);
         if (PERIOD === "today") { renderToday(DATA); renderDevice(DATA); }

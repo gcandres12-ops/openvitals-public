@@ -66,6 +66,8 @@ class Daemon:
         self.jobs.append(("telegram", 20, collector.run_telegram))
         if do_api:
             self.jobs.insert(0, ("api", 3600, collector.run_api))
+            # Strava once an hour from the last check (a Resync restarts the hour)
+            self.jobs.insert(1, ("strava", 60, collector.run_strava_if_due))
         self.settle = 1.0          # pause after the init handshake
         self.drain_timeout = 90
         self.drain_stall = 20      # a drain with no frame at all for this long is abandoned

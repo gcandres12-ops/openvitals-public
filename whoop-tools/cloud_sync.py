@@ -363,6 +363,12 @@ def main(fast=False, force=False):
             import learn
             midnight, tomorrow = metrics.day_bounds(0)
             st = metrics.day_stats(c, midnight, tomorrow, learn.high_hr(c)) or {}
+            import collector
+            due = collector.strava_due()
+            if due is not None:
+                meta.append({"key": "strava_json", "value": json.dumps({
+                    "checked": float(db.get_state(c, "strava_checked_at") or 0) or None, "next": due,
+                    "ok": db.get_state(c, "strava_ok") != "0"})})
             meta.append({"key": "today_ext_json", "value": json.dumps(
                 {"date": time.strftime("%Y-%m-%d"), "hr": scores.ext_fill(c, midnight, tomorrow)})})
             meta.append({"key": "today_json", "value": json.dumps(dict(

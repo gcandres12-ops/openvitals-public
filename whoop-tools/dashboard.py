@@ -94,6 +94,7 @@ def summary():
         feel = c.execute("SELECT feel FROM daily_night WHERE date=?", (time.strftime("%Y-%m-%d"),)).fetchone()
         return jsonify({
             "today_hr": today_hr,
+            "strava": _strava_status(c),
             # a workout's own heart rate (Strava) where the strap recorded nothing: the strap off
             "today_ext_hr": [{"ts": t, "hr": h} for t, h in scores.ext_fill(c, midnight, tomorrow)],
             # same numbers the Telegram message uses (metrics.py), so the two never disagree
@@ -286,6 +287,14 @@ def phone_log(log):
         elif line.lower().startswith("error") or "failed" in line.lower():
             out.append(re.sub(r"(/[^\s/]+)+/?", "…", line)[:160])
     return list(dict.fromkeys(out))[-6:]
+
+
+def _strava_status(c):
+    """When Strava was last checked and when the next check is due, for the Activity page."""
+    if not os.path.exists(os.path.join(WHOOP_HOME, ".strava_tokens.json")):
+        return None
+    last = float(db.get_state(c, "strava_checked_at") or 0)
+    return {"checked": last or None, "next": last + config.STRAVA_EVERY, "ok": db.get_state(c, "strava_ok") != "0"}
 
 
 def _local_resync():
