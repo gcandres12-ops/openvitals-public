@@ -124,14 +124,14 @@
         err.hidden = true;
         if (!f.checkValidity()) { err.textContent = "Fill in all four, within sensible ranges."; err.hidden = false; return; }
         const body = Object.fromEntries(new FormData(f));
-        try {
+        await (window.vitalsBusy || ((b, fn) => fn()))(e.submitter, async () => { try {
           const r = await fetch("/api/body", { method: "POST", headers: { "X-Vitals": "1", "Content-Type": "application/json" }, body: JSON.stringify(body) });
           if (r.status === 404) throw new Error("Open the dashboard on your Mac to add this: it stays there.");
           const j = await r.json().catch(() => ({}));
           if (!r.ok) throw new Error(j.error || "Couldn't save.");
           bodyDlg.close();
           load();
-        } catch (ex) { err.textContent = ex.message; err.hidden = false; }
+        } catch (ex) { err.textContent = ex.message; err.hidden = false; } });
       });
     }
     bodyDlg.showModal();

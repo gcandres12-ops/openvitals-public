@@ -844,3 +844,41 @@ body[data-view="dash"] .topbar { display: none; }
   .brand, .datepick, .home__more { position: relative; }
   .brand::after, .datepick::after, .home__more::after { content: ""; position: absolute; left: -4px; right: -4px; top: 50%; height: 44px; transform: translateY(-50%); }
 }
+
+/* ───────── One button system (design review, 11 Dec) ─────────
+   Three kinds, each answering the pointer the same way (lift 1 px on hover, press to 0.97):
+     main   .btn--primary           filled with the accent
+     quiet  .btn, .btn--ghost       outlined or bare
+     icon   .icon-btn, .hv-btn, .side__theme, .side__device, .dv-open, the phone's .home__sync
+   Text links (.home__more, .linkbtn) share one look: accent text, underline drawn on hover. */
+.side__theme, .side__device, .dv-open, .datepick {
+  transition: color 150ms, background-color 150ms, border-color 150ms, transform 140ms var(--ease-out), opacity 150ms;
+}
+.side__theme, .side__device, .dv-open { border: 1px solid var(--border); border-radius: var(--radius-sm); background: transparent; color: var(--text-2); }
+@media (hover: hover) {
+  .side__theme:hover, .side__device:hover, .dv-open:hover { color: var(--text); background: var(--surface-2); border-color: var(--border-strong); transform: translateY(-1px); }
+}
+.side__theme:active, .side__device:active, .dv-open:active, .datepick:active { transform: translateY(0) scale(0.97); }
+@media (prefers-reduced-motion: reduce) {
+  .side__theme, .side__device, .dv-open, .datepick { transition: none; }
+  .side__theme:hover, .side__device:hover, .dv-open:hover { transform: none; }
+}
+.linkbtn { color: var(--accent); font-weight: 600; text-decoration: none;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size 200ms var(--ease-out); }
+.linkbtn:hover { color: var(--accent); background-size: 100% 1px; }
+
+/* Busy: a spinner on the button while it works (window.vitalsBusy in app.js) */
+button[aria-busy="true"] { position: relative; color: transparent !important; pointer-events: none; }
+button[aria-busy="true"] > * { visibility: hidden; }
+button[aria-busy="true"]::after {
+  content: ""; position: absolute; inset: 0; margin: auto; width: 16px; height: 16px; border-radius: 50%;
+  border: 2px solid var(--text-2); border-right-color: transparent; animation: spin 700ms linear infinite;
+}
+.btn--primary[aria-busy="true"]::after { border-color: var(--accent-ink); border-right-color: transparent; }
+@media (prefers-reduced-motion: reduce) { button[aria-busy="true"]::after { animation-duration: 2s; } }
+
+/* A graph that has not drawn yet holds its place with a soft placeholder; Chart.js sets the canvas's
+   style when it draws, which ends it. It stops pulsing after a few seconds if no graph comes. */
+canvas:not([style]) { background: var(--surface-2); border-radius: 8px; animation: pulse 1.4s ease-in-out 6; }
+@media (prefers-reduced-motion: reduce) { canvas:not([style]) { animation: none; } }
+@media (max-width: 760px) { .side__theme, .side__device { border-color: transparent; } }   /* the phone's top bar stays bare */

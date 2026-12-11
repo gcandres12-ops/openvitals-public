@@ -4,6 +4,14 @@
 
   const root = document.documentElement;
   const $ = (s, r = document) => r.querySelector(s);
+  // One busy state for every action button: a spinner on the button itself while it works, and
+  // no second click. home.js and the others use it as window.vitalsBusy.
+  const busy = (window.vitalsBusy = async (btn, fn) => {
+    if (!btn) return fn();
+    if (btn.getAttribute("aria-busy") === "true") return;
+    btn.setAttribute("aria-busy", "true"); btn.disabled = true;
+    try { return await fn(); } finally { btn.removeAttribute("aria-busy"); btn.disabled = false; }
+  });
   const el = (tag, cls, html) => {
     const n = document.createElement(tag);
     if (cls) n.className = cls;
@@ -788,8 +796,7 @@
     const form = $("#wo-form");
     if (!form) return;
     form.querySelector("[name=sport]")?.addEventListener("change", _updateDistanceVisibility);
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
+    form.addEventListener("submit", (e) => { e.preventDefault(); busy(e.submitter, async () => {
       const fd = new FormData(form);
       const body = Object.fromEntries(fd.entries());
       const url = _editingId ? `/api/workout/${encodeURIComponent(_editingId)}` : "/api/workout";
@@ -804,7 +811,7 @@
       const dlg = $("#wo-dialog");
       dlg.close?.() || (dlg.hidden = true);
       await refreshData();
-    });
+    }).catch(() => { $("#wo-form-err").textContent = "Could not reach the dashboard."; }); });
     $("#wo-cancel").addEventListener("click", () => {
       const dlg = $("#wo-dialog");
       dlg.close?.() || (dlg.hidden = true);
@@ -1500,31 +1507,28 @@
       if (r.ok) show(await r.json());
     } catch { /* not the local dashboard: keep the card hidden */ }
   }
-  async function send(body) {
+  async function send(body, btn) { return busy(btn, async () => {
     $a("alarm-status").textContent = "Saving…";
     try {
       const r = await post("/api/alarm", body);
       const j = await r.json();
       if (r.ok) show(j); else $a("alarm-status").textContent = j.error || "Could not save the alarm.";
     } catch { $a("alarm-status").textContent = "Could not reach the dashboard."; }
-  }
+  }); }
   $a("alarm-form").addEventListener("submit", (e) => {
     e.preventDefault();
-    send({ time: $a("alarm-time").value, daily: $a("alarm-daily").checked });
+    send({ time: $a("alarm-time").value, daily: $a("alarm-daily").checked }, e.submitter);
   });
-  $a("alarm-off").addEventListener("click", () => send({ off: true }));
-  $a("alarm-buzz").addEventListener("click", async (e) => {
-    const b = e.currentTarget;
-    b.disabled = true;
+  $a("alarm-off").addEventListener("click", (e) => send({ off: true }, e.currentTarget));
+  $a("alarm-buzz").addEventListener("click", (e) => busy(e.currentTarget, async () => {
     try {
       const r = await post("/api/buzz");
       const j = await r.json();
       $a("alarm-status").textContent = r.ok ? "Buzz sent. You should feel a short vibration."
         : j.error || "The strap is not connected right now, so it could not buzz.";
     } catch { $a("alarm-status").textContent = "Could not reach the dashboard."; }
-    b.disabled = false;
     setTimeout(load, 5000);
-  });
+  }));
   load();
   setInterval(() => { if (!document.hidden) load(); }, 60_000);
 })();
