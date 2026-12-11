@@ -113,15 +113,18 @@ def rate_kcal_min(hr, rest, top, body, age, m):
 
 
 def energy(c, a, b, rest, top, body, age, m):
-    """Energy for [a, b) from ble_hr: total, resting and active kcal, and recorded seconds.
-    Seconds further than a minute apart are a gap (counted at the resting rate)."""
+    """Energy for [a, b): total, resting and active kcal, and recorded seconds. Heart rate is the
+    strap's, plus a workout's own (Strava, ext_hr) where the strap recorded nothing: the same
+    samples strain counts (scores.hr_samples). Each sample stands for the time to the next, up to
+    its cap (1 s strap, a few s Strava); gaps of a minute or more count at the resting rate."""
+    import scores
     if b <= a:
         return {"kcal": 0.0, "resting_kcal": 0.0, "active_kcal": 0.0, "recorded_s": 0.0}
     rest_rate, _ = rate_kcal_min(None, rest, top, body, age, m)
     active, rec, prev = 0.0, 0.0, None
     cache = {}
-    for ts, hr in c.execute("SELECT ts, hr FROM ble_hr WHERE ts >= ? AND ts < ? AND hr > 0 ORDER BY ts", (a, b)):
-        dt = min(ts - prev, 1.0) if prev is not None and ts - prev < 60 else 1.0
+    for ts, hr, cap in scores.hr_samples(c, a, b):
+        dt = min(ts - prev, cap) if prev is not None and ts - prev < 60 else 1.0
         prev = ts
         rec += dt
         if hr not in cache:

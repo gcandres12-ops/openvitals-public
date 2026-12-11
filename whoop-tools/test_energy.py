@@ -98,6 +98,22 @@ class Day(Base):
         want = E["active_scale"] * (energy.keytel_kcal_min("female", 150, 60, 36) - base) * 60
         self.assertAlmostEqual(e["active_kcal"], want, delta=0.5)
 
+    def test_workout_heart_rate_fills_strap_gaps(self):
+        # the strap is off for the hour of exercise; the workout's own (Strava) heart rate counts,
+        # one sample every 2 s, each standing for 2 s, so the hour adds the same as from the strap
+        a, b = at(self.D, 4), at(self.D, 28)
+        w0, w1 = at(self.D, 17), at(self.D, 18)
+        self.hr(a, w0, 58)
+        self.hr(w1, b, 58)
+        self.c.executemany("INSERT INTO ext_hr(ts,hr,source,workout_id) VALUES(?,?,'strava','w1')",
+                           [(float(t), 150) for t in range(int(w0), int(w1), 2)])
+        e = energy.energy(self.c, a, b, 50.0, 190.0, BODY, 36, E)
+        base = energy.bmr_kcal_day("female", 60, 165, 36) / 1440
+        want = E["active_scale"] * (energy.keytel_kcal_min("female", 150, 60, 36) - base) * 60
+        # within 2%: workout samples within ~30 s of a strap reading (the hour's edges) are left out
+        self.assertAlmostEqual(e["active_kcal"], want, delta=want * 0.02)
+        self.assertAlmostEqual(e["recorded_s"], b - a, delta=120)
+
     def test_coverage_gate_and_ongoing_day(self):
         self.body()
         a, b = at(self.D, 4), at(self.D, 28)
