@@ -39,6 +39,8 @@ SCHEMA = [
  "CREATE TABLE IF NOT EXISTS device_soc (rtc INTEGER PRIMARY KEY, soc_pct REAL, subsystem TEXT, seen REAL)",
  "CREATE TABLE IF NOT EXISTS device_logs (rtc INTEGER, subsystem TEXT, message TEXT, seq INTEGER, PRIMARY KEY (rtc, subsystem, message))",
  "CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT)",
+ # Strava workout heart rate, one row per 10 s, so the phone can draw a workout's graph
+ "CREATE TABLE IF NOT EXISTS ext_hr (workout_id TEXT, ts INTEGER, hr INTEGER, PRIMARY KEY (workout_id, ts))",
  sleep.SCHEMA,
  EST_TABLE,
  stress.SCHEMA,
@@ -154,6 +156,27 @@ def hr_buckets(c, lo, hi):
         (lo, hi)).fetchall()
 
 
+def push_ext(c, d1):
+    """Each workout's Strava heart rate (ext_hr) in 10-second buckets, sent once per workout and
+    again only when its number of buckets changes (state cloud_ext_pushed: {workout id: buckets})."""
+    if not has(c, "ext_hr"):
+        return 0
+    done = json.loads(db.get_state(c, "cloud_ext_pushed") or "{}")
+    n = 0
+    for wid, cnt in c.execute(f"SELECT workout_id, COUNT(DISTINCT CAST(ts / {BUCKET} AS INTEGER)) FROM ext_hr "
+                              "WHERE hr > 0 GROUP BY workout_id").fetchall():
+        if done.get(wid) == cnt:
+            continue
+        rows = c.execute(f"SELECT workout_id, CAST(ts / {BUCKET} AS INTEGER) * {BUCKET} AS ts, "
+                         "CAST(ROUND(AVG(hr)) AS INTEGER) AS hr FROM ext_hr WHERE workout_id = ? AND hr > 0 "
+                         f"GROUP BY CAST(ts / {BUCKET} AS INTEGER) ORDER BY ts", (wid,)).fetchall()
+        d1.q(f"DELETE FROM ext_hr WHERE workout_id = {esc(wid)}")
+        n += d1.upsert("ext_hr", "workout_id,ts,hr", rows, chunk=200)
+        done[wid] = cnt
+        db.set_state(c, "cloud_ext_pushed", json.dumps(done))
+    return n
+
+
 def push_hr(c, d1, fast):
     """Complete buckets after the watermark (`cloud_hr_ts`, the end of the last bucket pushed).
     The bucket still filling waits for the next run."""
@@ -261,6 +284,7 @@ def main(fast=False, force=False):
                 pushed[table] = push_changed(c, d1, table, table, cols, rows, [cols.split(",")[0]], force)
             prof = c.execute(f"SELECT key,value FROM api_profile WHERE key IN ({','.join('?' * len(PROFILE_KEYS))})", PROFILE_KEYS).fetchall()
             pushed["api_profile"] = push_changed(c, d1, "api_profile", "api_profile", "key,value", prof, ["key"], force)
+            pushed["ext_hr"] = push_ext(c, d1)
         if not db.get_state(c, "cloud_hr_index_dropped"):
             for q in DROP:
                 d1.q(q, ok_fail=True)

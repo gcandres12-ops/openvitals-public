@@ -467,6 +467,19 @@ function stressFor(rows, baseline, t) {
   return { date: rows[0].date, now, baseline, series };
 }
 
+// Heart rate during one workout, for its graph: the strap's 10-second buckets (ble_hr) and the
+// workout's Strava heart rate (ext_hr, sent by cloud_sync.push_ext), a minute either side.
+async function workoutHr(env, url) {
+  const a = Date.parse(url.searchParams.get("start") || "") / 1000 - 60;
+  const b = Date.parse(url.searchParams.get("end") || "") / 1000 + 60;
+  if (!(b > a) || b - a > 12 * 3600) return [{ error: "start and end (ISO times) are required" }, 400];
+  const [s, e] = await Promise.all([
+    env.DB.prepare("SELECT ts, hr FROM ble_hr WHERE ts >= ? AND ts < ? AND hr > 0 ORDER BY ts").bind(a, b).all(),
+    env.DB.prepare("SELECT ts, hr FROM ext_hr WHERE ts >= ? AND ts < ? AND hr > 0 ORDER BY ts").bind(a, b).all().catch(() => ({ results: [] })),
+  ]);
+  return [{ strap: s.results.map((r) => [r.ts, r.hr]), ext: e.results.map((r) => [r.ts, r.hr]) }];
+}
+
 async function live(env) {
   await ensureSchema(env);
   const [meta, recent] = await env.DB.batch([
@@ -583,6 +596,7 @@ export default {
 
     if (path === "/api/summary") return json(await summary(env, url));
     if (path === "/api/live") return json(await live(env));
+    if (path === "/api/workout_hr") return json(...(await workoutHr(env, url)));
     if (path === "/api/insights") {
       const snap = await snapshot(env, "insights_json", false);
       return json(snap, snap.error ? 503 : 200);

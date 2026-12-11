@@ -356,6 +356,30 @@ def resync():
         return jsonify(dict(SYNC, log=list(SYNC["log"])))
 
 
+@app.route("/api/workout_hr")
+def workout_hr():
+    """Heart rate during one workout, for its graph: the strap (ble_hr) and the workout's own
+    (Strava, ext_hr), each one point per 10 s (the average), from ?start= to ?end= (ISO times),
+    with a minute either side. The phone site answers the same from its copy (worker)."""
+    try:
+        a = dt.datetime.fromisoformat(request.args["start"].replace("Z", "+00:00")).timestamp() - 60
+        b = dt.datetime.fromisoformat(request.args["end"].replace("Z", "+00:00")).timestamp() + 60
+    except (KeyError, ValueError):
+        return jsonify({"error": "start and end (ISO times) are required"}), 400
+    if b <= a or b - a > 12 * 3600:
+        return jsonify({"error": "a workout is at most 12 hours"}), 400
+    c = db.connect()
+    try:
+        q = ("SELECT CAST(ts / 10 AS INTEGER) * 10, CAST(ROUND(AVG(hr)) AS INTEGER) FROM {t} "
+             "WHERE ts >= ? AND ts < ? AND hr > 0 GROUP BY CAST(ts / 10 AS INTEGER) ORDER BY 1")
+        strap = [list(r) for r in c.execute(q.format(t="ble_hr"), (a, b))]
+        ext = [list(r) for r in c.execute(q.format(t="ext_hr"), (a, b))] if c.execute(
+            "SELECT 1 FROM sqlite_master WHERE name='ext_hr'").fetchone() else []
+        return jsonify({"strap": strap, "ext": ext})
+    finally:
+        c.close()
+
+
 @app.route("/api/feel", methods=["POST"])
 def feel():
     """Record how you feel today (good / ok / rough); learn.py tunes its calls to these answers."""

@@ -711,7 +711,7 @@
       body.innerHTML = `<tr><td colspan="9"><div class="empty"><div><strong>No workouts yet</strong>Workouts from WHOOP or Strava appear here after a sync. Add a manual entry with the button above.</div></div></td></tr>`;
       return;
     }
-    body.innerHTML = shown.map((w) => {
+    body.innerHTML = shown.map((w, i) => {
       const dur = w.end ? +day(w.end) - +day(w.start) : null;
       const name = titleCase(w.sport_name);
       const src = w.source || "whoop";
@@ -720,7 +720,7 @@
       const pace = (w.sport_name === "swimming" && w.distance_m && dur) ? swimPace(w.distance_m, dur) : null;
       const distTxt = w.distance_m ? (w.distance_m >= 1000 ? fmt(w.distance_m / 1000, 1) + " km" : fmt(w.distance_m) + " m") : "—";
       const isManual = w.id?.startsWith("manual:");
-      return `<tr data-id="${esc(w.id || "")}">
+      return `<tr data-id="${esc(w.id || "")}" data-i="${i}" class="wo-row" tabindex="0" aria-label="${esc(name)} on ${esc(dShort.format(+day(w.start)))}: show heart rate">
         <td><span>${dShort.format(+day(w.start))}</span> <span class="muted">${dTime.format(+day(w.start))}</span></td>
         <td><span class="activity">${sportIcon((w.sport_name || "").toLowerCase())}${esc(name)}</span> <span class="src-badge ${srcCls}">${srcLabel}</span></td>
         <td class="num">${dur ? durMin(dur) : "—"}</td>
@@ -736,6 +736,12 @@
     more.textContent = woExpanded ? "Show fewer" : `Show all ${all.length} workouts`;
     more.setAttribute("aria-expanded", String(woExpanded));
 
+    // tap a workout for its heart-rate graph (workoutview.js); edit and delete keep their own clicks
+    body.querySelectorAll("tr.wo-row").forEach((tr) => {
+      const go = () => dispatchEvent(new CustomEvent("vitals:workout", { detail: shown[+tr.dataset.i] }));
+      tr.addEventListener("click", (e) => { if (!e.target.closest(".wo-act")) go(); });
+      tr.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target === tr) { e.preventDefault(); go(); } });
+    });
     // wire edit/delete buttons
     body.querySelectorAll(".wo-del").forEach((btn) => {
       btn.addEventListener("click", async () => {

@@ -914,3 +914,16 @@ canvas:not([style]) { background: var(--surface-2); border-radius: 8px; animatio
 .wo-act:focus-visible { color: var(--text); }
 @media (max-width: 760px) { .wo-act::before { content: ""; position: absolute; inset: -6px; } }
 @media (prefers-reduced-motion: reduce) { .wo-act { transition: none; } .wo-act:hover { transform: none; } }
+
+/* Workout rows open their heart-rate graph (workoutview.js) */
+.wo-row { cursor: pointer; transition: background-color 150ms; }
+@media (hover: hover) { .wo-row:hover { background: var(--surface-2); } }
+.wo-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.wv__zones:empty { display: none; }
+.wv__zones { margin-top: 14px; }
+.wv__bar { height: 8px; width: 100%; }
+.wv__zlist { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 10px 0 0; padding: 0; list-style: none;
+  font-family: var(--mono); font-size: 0.75rem; color: var(--text-3); }
+.wv__zlist li { display: inline-flex; align-items: center; gap: 6px; }
+.wv__zlist .zo-seg { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
+.wv__zlist b { color: var(--text); font-weight: 600; }
