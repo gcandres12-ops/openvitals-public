@@ -47,7 +47,7 @@ def summary(c, now=None):
             if d["value"] is None:
                 d["why"] = "Starts tomorrow, your first full day worn"
     vit = vitals(c, today, (rc.get("row") or {}), (sl.get("row") or {}))
-    vit["calories"] = calories(c, st.get("row") or {})
+    vit["calories"] = calories(c, st.get("row") or {}, st.get("inputs") or {})
     if sl.get("row"):
         r = sl["row"]
         sl.update(asleep_ms=(r.get("total_in_bed_ms") or 0) - (r.get("total_awake_ms") or 0),
@@ -103,10 +103,12 @@ def vitals(c, today, rec_row, sleep_row):
         u = {}
     skin = None
     if _has(c, "skin_night"):
-        r = c.execute("SELECT date, dev_c, status, nights FROM skin_night ORDER BY date DESC LIMIT 1").fetchone()
+        import signals
+        r = c.execute("SELECT date, temp_raw, dev_c, status, nights FROM skin_night ORDER BY date DESC LIMIT 1").fetchone()
         if r:
+            t = signals.approx_c(r["temp_raw"])
             skin = {"date": r["date"], "dev_c": None if r["dev_c"] is None else round(r["dev_c"], 1),
-                    "status": r["status"], "nights": r["nights"]}
+                    "temp_c": None if t is None else round(t, 1), "status": r["status"], "nights": r["nights"]}
     return {
         "rhr": {"value": rec_row.get("resting_hr"), "usual": u.get("rhr")},
         "hrv": {"value": rec_row.get("hrv_rmssd_ms"), "usual": u.get("hrv")},
@@ -114,19 +116,24 @@ def vitals(c, today, rec_row, sleep_row):
                       "why": None if sleep_row.get("resp_rate") is not None else
                       "Last night's beat timing didn't pass the breathing check" if sleep_row else "No night recorded"},
         "skin_temp": skin,
-        "spo2": {"value": None, "why": "Not read from this strap: WHOOP works it out in its cloud"},
+        "spo2": {"value": None, "why": "Not measured yet: it needs the strap's red and infrared light, not decoded yet"},
         "usual_nights": u.get("nights"),
     }
 
 
-def calories(c, strain_row):
+def calories(c, strain_row, inputs=None):
     """Energy burned today so far (energy.py, kcal), or why not. `setup` when it waits only on
-    your body data, which the app can ask for. The body data itself never leaves the Mac."""
+    your body data, which the app can ask for. The body data itself never leaves the Mac.
+    While the day is going, the running total so far (the day's score waits for its end; the
+    tile does not)."""
     import energy
     body, missing = energy.profile(c)
     kj = strain_row.get("kilojoule")
     if missing:
         return {"value": None, "setup": True, "why": "Add your body data to estimate it"}
+    e = (inputs or {}).get("energy") or {}
+    if kj is None and (inputs or {}).get("ongoing") and e.get("kcal") is not None:
+        return {"value": round(e["kcal"]), "setup": False, "why": None, "so_far": True}
     if kj is None:
         return {"value": None, "setup": False, "why": strain_row.get("energy_why") or "Not enough worn time today yet"}
     return {"value": round(kj / energy.KJ_PER_KCAL), "setup": False, "why": None}

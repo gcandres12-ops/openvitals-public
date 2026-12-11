@@ -86,8 +86,12 @@
       row("Resting heart rate", fmt(V.rhr.value), "bpm", vs(V.rhr.value, V.rhr.usual, "bpm")),
       row("HRV", fmt(V.hrv.value), "ms", vs(V.hrv.value, V.hrv.usual, "ms")),
       row("Respiratory rate", fmt(V.resp_rate.value, 1), "rpm", V.resp_rate.value == null ? V.resp_rate.why : "breaths a minute asleep"),
-      row("Skin temperature", sk?.dev_c == null ? "—" : `${sk.dev_c >= 0 ? "+" : "−"}${fmt(Math.abs(sk.dev_c), 1)}`, "°C",
-        !sk ? "No night recorded" : sk.status === "ok" ? "vs your usual (approximate)" : sk.status === "learning" ? `Learning your usual · ${sk.nights}\u00a0of\u00a03\u00a0nights` : "Too little worn time asleep"),
+      // the change against your usual once it is known; until then last night's approximate value
+      row("Skin temperature", sk?.dev_c != null ? `${sk.dev_c >= 0 ? "+" : "−"}${fmt(Math.abs(sk.dev_c), 1)}`
+        : sk?.temp_c != null ? `≈${fmt(sk.temp_c, 1)}` : "—", "°C",
+        !sk ? "No night recorded" : sk.status === "ok" ? "vs your usual (approximate)"
+        : sk.temp_c != null ? `Approximate · learning your usual, ${sk.nights}\u00a0of\u00a03\u00a0nights`
+        : sk.status === "learning" ? `Learning your usual · ${sk.nights}\u00a0of\u00a03\u00a0nights` : "Too little worn time asleep"),
       row("Blood oxygen", "—", "%", V.spo2.why, "na"),
       calRow(V.calories),
     ].join("");
@@ -97,7 +101,7 @@
   // Calories burned today (energy.py on the Mac, from heart rate and your body data)
   function calRow(K) {
     if (!K) return "";
-    const sub = K.value != null ? "burned today so far, estimated from heart rate"
+    const sub = K.value != null ? (K.so_far ? "burned so far today, from heart rate" : "burned today, estimated from heart rate")
       : K.setup ? `<button type="button" class="linkbtn" data-body>Add your body data</button> to estimate it` : esc(K.why || "");
     return `<div class="vital5"${K.value == null ? ' data-state="na"' : ""}><dt>Calories</dt>
       <dd><span class="tile__num">${K.value == null ? "—" : fmt(K.value)}</span>${K.value != null ? "<small>kcal</small>" : ""}</dd><p class="tile__sub">${sub}</p></div>`;

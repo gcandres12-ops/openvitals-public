@@ -27,6 +27,16 @@ MIN_IN_MINUTE = 30    # records in a minute for that minute to count as worn
 BASELINE_NIGHTS = 30  # your usual: the median of up to this many earlier nights...
 BASELINE_MIN = 3      # ...once there are at least this many
 
+# The one paired reading (the docstring): raw 342.8 when WHOOP said 33.9 C. With PER_C this
+# gives an approximate temperature in C, shown as approximate until your usual is known.
+PAIR_RAW, PAIR_C = 342.8, 33.9
+
+
+def approx_c(raw):
+    """Approximate skin temperature in C from a raw night mean: not calibrated (see above)."""
+    return None if raw is None else PAIR_C + (raw - PAIR_RAW) / PER_C
+
+
 SCHEMA = """CREATE TABLE IF NOT EXISTS skin_night (
   date TEXT PRIMARY KEY, temp_raw REAL, minutes INTEGER, usual_raw REAL, nights INTEGER,
   dev_raw REAL, dev_c REAL, status TEXT, computed_at REAL)"""
