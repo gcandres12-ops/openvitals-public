@@ -594,6 +594,79 @@ def workout_strain(c, a, b, now=None):
             "max_hr": z["max"], "recorded_min": round(z["recorded_s"] / 60)}
 
 
+def _parse_iso(s):
+    import datetime as _dt
+    return _dt.datetime.fromisoformat(s.replace("Z", "+00:00")).timestamp()
+
+
+def fill_manual(c, wid, now=None):
+    """Fill a manual workout (one you add in the app, like a swim) from the strap's heart rate
+    while it ran: average and highest heart rate, strain, calories (kilojoule, as WHOOP stores
+    it) and seconds in the same Strava heart-rate zones the other workouts use. An average heart
+    rate you typed in is kept. Nothing is filled while the workout is still going or when under
+    half of it has heart rate. Returns what was stored, or None."""
+    now = now or time.time()
+    r = c.execute("SELECT start, end, raw FROM api_workout WHERE id=? AND source='manual'", (wid,)).fetchone()
+    if not r or not r[0] or not r[1]:
+        return None
+    a, b = _parse_iso(r[0]), _parse_iso(r[1])
+    if b > now or b - a < 60:
+        return None
+    try:
+        raw = json.loads(r[2] or "{}")
+    except ValueError:
+        raw = {}
+    ws = workout_strain(c, a, b, now)
+    if ws is None:
+        return None
+    typed = raw.get("avg_hr") not in (None, "")
+    avg = float(raw["avg_hr"]) if typed else ws["avg_hr"]
+
+    kj = None
+    body, _missing = energy.profile(c)
+    base = get_model(c, current(c))
+    if body and base:
+        date = learn._date(a)
+        m = personalise(c, date, base)["strain"]
+        u = learn.usual(c, date)
+        rest = u.get("rhr") or (u.get("then") or {}).get("rhr") or m.get("rest_default", 50.0)
+        e = energy.energy(c, a, b, rest, m["max_hr"], body, energy.age_on(body, date), ENERGY_V1)
+        kj = round(e["kcal"] * energy.KJ_PER_KCAL, 1)
+
+    zones = None
+    try:
+        import strava_sync
+        hz = strava_sync._hr_zones_from_strava(strava_sync._latest_zones(c) or {})
+        if hz:
+            rows = [(ts, hr) for ts, hr, cap in hr_samples(c, a, b) if cap == 1.0]
+            if rows:
+                zones = strava_sync._zones_from_samples([t - a for t, _ in rows], [h for _, h in rows], hz)
+    except Exception:
+        zones = None
+
+    c.execute("UPDATE api_workout SET avg_hr=?, max_hr=?, strain=?, kilojoule=? WHERE id=?",
+              (avg, ws["max_hr"], ws["strain"], kj, wid))
+    c.execute("DELETE FROM workout_zones WHERE workout_id=?", (wid,))
+    for z, secs in (zones or {}).items():
+        c.execute("INSERT INTO workout_zones(workout_id, zone, seconds, method) VALUES(?,?,?,?)",
+                  (wid, z, int(round(secs)), "strap"))
+    return {"avg_hr": avg, "max_hr": ws["max_hr"], "strain": ws["strain"], "kilojoule": kj,
+            "recorded_min": ws["recorded_min"], "zones": zones}
+
+
+def fill_recent_manual(c, now=None, days=3):
+    """fill_manual for every manual workout that ended in the last `days` days: the strap's
+    history can reach the Mac hours after the workout (the reader runs this every 10 minutes)."""
+    now = now or time.time()
+    since = _iso(now - days * 86400)
+    n = 0
+    for (wid,) in c.execute("SELECT id FROM api_workout WHERE source='manual' AND end >= ?", (since,)).fetchall():
+        if fill_manual(c, wid, now):
+            n += 1
+    c.commit()
+    return n
+
+
 def add_energy(c, date, st, now=None, em=ENERGY_V1):
     """Put the day's energy (energy.py) into the strain estimate's row as kilojoule, or None with
     the reason in inputs["energy"]["why"]. The strain value and its ok/why are not touched."""

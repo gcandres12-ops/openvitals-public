@@ -202,6 +202,21 @@ def run_scores():
         return False
     return True
 
+def run_manual():
+    # workouts you add in the app get heart rate, strain, calories and zones from the strap
+    # (scores.fill_manual); the strap's history can arrive after the workout was added
+    try:
+        import db, scores
+        c = db.connect()
+        try:
+            scores.fill_recent_manual(c)
+        finally:
+            c.close()
+    except Exception as ex:
+        print("manual workouts error:", ex)
+        return False
+    return True
+
 def run_backup(keep=30):
     # local snapshot (encrypted if .backup_key present)
     try:

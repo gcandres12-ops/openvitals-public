@@ -402,7 +402,8 @@ def _parse_workout_body(body):
     except ValueError:
         return None, f"invalid start_time: {time_s!r}"
 
-    start = dt.datetime.combine(date_obj, time_obj, tzinfo=dt.timezone.utc)
+    # the time you type is your local time (the app shows times in it), stored as UTC
+    start = dt.datetime.combine(date_obj, time_obj).astimezone().astimezone(dt.timezone.utc)
 
     dur_s = (body.get("duration") or "").strip()
     if not dur_s:
@@ -498,6 +499,11 @@ def add_workout():
             warn = _check_swim_overlap(c, row["start"], row["end"])
         db.upsert(c, "api_workout", row)
         c.commit()
+        try:                       # heart rate, strain, calories and zones from the strap
+            scores.fill_manual(c, row["id"])
+            c.commit()
+        except Exception as ex:
+            print("manual workout fill failed:", ex, flush=True)
         return jsonify({"id": row["id"], "warning": warn}), 201
     finally:
         c.close()
@@ -527,6 +533,11 @@ def edit_workout(workout_id):
             warn = _check_swim_overlap(c, row["start"], row["end"], exclude_id=workout_id)
         db.upsert(c, "api_workout", row)
         c.commit()
+        try:                       # heart rate, strain, calories and zones from the strap
+            scores.fill_manual(c, workout_id)
+            c.commit()
+        except Exception as ex:
+            print("manual workout fill failed:", ex, flush=True)
         return jsonify({"id": workout_id, "warning": warn})
     finally:
         c.close()

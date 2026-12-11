@@ -56,6 +56,7 @@ class Daemon:
                      ("signals", 600, collector.run_signals),                   # after sleep: skin temp per night
                      ("stress", 300, collector.run_stress),                     # after sleep: skips sleep
                      ("scores", 600, collector.run_scores),                     # after decode: uses its heart rate
+                     ("manual", 600, collector.run_manual),                     # after decode: workouts added in the app
                      ("backup", 86400, lambda: collector.run_backup(keep=7))]   # a week of dailies
         if do_cloud:
             self.jobs.append(("cloud", 3600, collector.run_cloud))
