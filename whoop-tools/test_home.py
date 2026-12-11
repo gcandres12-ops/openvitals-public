@@ -36,8 +36,6 @@ class TestHome(unittest.TestCase):
     def test_vitals_say_why_when_missing(self):
         v = home.vitals(self.c, dt.date.fromtimestamp(self.now), {"resting_hr": 47.0, "hrv_rmssd_ms": 90.0}, {})
         self.assertEqual((v["rhr"]["value"], v["hrv"]["value"]), (47.0, 90.0))
-        self.assertIsNone(v["spo2"]["value"])
-        self.assertTrue(v["spo2"]["why"])
         self.assertEqual(v["resp_rate"]["why"], "No night recorded")
 
 

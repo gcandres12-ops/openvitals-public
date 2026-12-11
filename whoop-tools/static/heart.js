@@ -221,13 +221,13 @@
         rhr: [fmt(T?.min), "bpm", "Lowest today", [vs(B?.rhr, "bpm resting"), ""]],
       };
     } else {
-      const hrv = recAsc.map((x) => x.hrv_rmssd_ms), rhr = recAsc.map((x) => x.resting_hr), sp = recAsc.map((x) => x.spo2);
+      const hrv = recAsc.map((x) => x.hrv_rmssd_ms), rhr = recAsc.map((x) => x.resting_hr), sp = recAsc.map((x) => x.recovery_score);
       const sIdx = sleepAsc.findIndex((x) => ymd(+new Date(x.end)) === ymd(+new Date(r?.created_at)));
       const sl = sleepAsc[sIdx];
       content = {
         hr: [fmt(sl?.resp_rate, 1), "rpm", "Respiratory rate", ["That night", "arch"]],
         hrv: [fmt(r?.hrv_rmssd_ms), "ms", "Heart rate variability", tagFor(hrv, sel)],
-        spo2: [fmt(r?.spo2, 1), "%", "Blood oxygen", tagFor(sp, sel)],
+        spo2: [fmt(r?.recovery_score), "%", "Recovery", tagFor(sp, sel)],
         rhr: [fmt(r?.resting_hr), "bpm", "Resting heart rate", tagFor(rhr, sel, true)],
       };
     }

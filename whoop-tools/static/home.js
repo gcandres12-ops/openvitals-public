@@ -92,7 +92,6 @@
         !sk ? "No night recorded" : sk.status === "ok" ? "vs your usual (approximate)"
         : sk.temp_c != null ? `Approximate · learning your usual, ${sk.nights}\u00a0of\u00a03\u00a0nights`
         : sk.status === "learning" ? `Learning your usual · ${sk.nights}\u00a0of\u00a03\u00a0nights` : "Too little worn time asleep"),
-      row("Blood oxygen", "—", "%", V.spo2.why, "na"),
       calRow(V.calories),
     ].join("");
     el.querySelector("[data-body]")?.addEventListener("click", openBody);

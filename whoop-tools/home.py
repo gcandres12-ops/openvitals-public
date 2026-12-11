@@ -116,7 +116,6 @@ def vitals(c, today, rec_row, sleep_row):
                       "why": None if sleep_row.get("resp_rate") is not None else
                       "Last night's beat timing didn't pass the breathing check" if sleep_row else "No night recorded"},
         "skin_temp": skin,
-        "spo2": {"value": None, "why": "Not measured yet: it needs the strap's red and infrared light, not decoded yet"},
         "usual_nights": u.get("nights"),
     }
 

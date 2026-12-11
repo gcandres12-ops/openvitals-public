@@ -387,7 +387,6 @@
   const VITALS = [
     { key: "hrv_rmssd_ms", src: "recovery", label: "HRV", unit: "ms", d: 0, color: "--m-hrv" },
     { key: "resting_hr", src: "recovery", label: "Resting heart rate", unit: "bpm", d: 0, color: "--m-rhr" },
-    { key: "spo2", src: "recovery", label: "Blood oxygen", unit: "%", d: 1, color: "--m-spo2" },
     { key: "skin_temp_c", src: "recovery", label: "Skin temperature", unit: "°C", d: 1, color: "--m-temp" },
     { key: "resp_rate", src: "sleep", label: "Respiratory rate", unit: "rpm", d: 1, color: "--m-resp" },
   ];
