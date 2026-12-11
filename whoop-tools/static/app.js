@@ -728,7 +728,7 @@
         <td>${zoneBar(w.workout_zones)}</td>
         <td class="num">${fmt(w.avg_hr)} <span class="muted">bpm</span></td>
         <td class="num">${w.kcal != null ? fmt(w.kcal) : w.kilojoule && w.kcal === undefined ? fmt(w.kilojoule / 4.184) : "—"} <span class="muted">kcal</span></td>
-        <td>${isManual ? `<button class="wo-edit btn-sm" data-id="${esc(w.id)}" aria-label="Edit">✎</button> <button class="wo-del btn-sm btn-danger" data-id="${esc(w.id)}" aria-label="Delete">✕</button>` : ""}</td>
+        <td class="wo-acts">${isManual ? `<button type="button" class="wo-act wo-edit" data-id="${esc(w.id)}" aria-label="Edit workout" title="Edit"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13.5 3.5l3 3L7 16H4v-3z"/><path d="M11.5 5.5l3 3"/></svg></button><button type="button" class="wo-act wo-del" data-id="${esc(w.id)}" aria-label="Delete workout" title="Delete"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 6h12M8 6V4h4v2M5.5 6l.8 10h7.4l.8-10M8.5 9v4.5M11.5 9v4.5"/></svg></button>` : ""}</td>
       </tr>`;
     }).join("");
     const more = $("#wo-more");
@@ -741,9 +741,11 @@
       btn.addEventListener("click", async () => {
         const id = btn.dataset.id;
         if (!confirm("Delete this workout?")) return;
-        const r = await fetch(`/api/workout/${encodeURIComponent(id)}`, { method: "DELETE", headers: { "X-Vitals": "1" } });
-        if (r.ok) { await refreshData(); }
-        else { alert((await r.json()).error || "Delete failed"); }
+        await busy(btn, async () => {
+          const r = await fetch(`/api/workout/${encodeURIComponent(id)}`, { method: "DELETE", headers: { "X-Vitals": "1" } });
+          if (r.ok) { await refreshData(); }
+          else { alert((await r.json()).error || "Delete failed"); }
+        });
       });
     });
     body.querySelectorAll(".wo-edit").forEach((btn) => {

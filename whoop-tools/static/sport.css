@@ -899,3 +899,18 @@ canvas:not([style]) { background: var(--surface-2); border-radius: 8px; animatio
 .brand { flex-direction: row !important; align-items: center !important; gap: 10px !important; }
 .brand__logo { display: block; flex: none; width: 34px; height: 34px; }
 @media (max-width: 760px) { .brand__logo { width: 30px; height: 30px; } .brand { gap: 9px !important; } }
+
+/* Edit and delete on a manual workout row: quiet icon buttons, red only when you point at delete */
+.wo-acts { white-space: nowrap; text-align: right; }
+.wo-act { position: relative; display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; margin-left: 2px;
+  border: 1px solid transparent; border-radius: var(--radius-sm); background: transparent; color: var(--text-3); cursor: pointer;
+  transition: color 150ms, background-color 150ms, border-color 150ms, transform 140ms var(--ease-out); }
+.wo-act svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+@media (hover: hover) {
+  .wo-act:hover { color: var(--text); background: var(--surface-2); border-color: var(--border); transform: translateY(-1px); }
+  .wo-del:hover { color: var(--low); border-color: color-mix(in srgb, var(--low) 45%, transparent); background: color-mix(in srgb, var(--low) 10%, transparent); }
+}
+.wo-act:active { transform: scale(0.94); }
+.wo-act:focus-visible { color: var(--text); }
+@media (max-width: 760px) { .wo-act::before { content: ""; position: absolute; inset: -6px; } }
+@media (prefers-reduced-motion: reduce) { .wo-act { transition: none; } .wo-act:hover { transform: none; } }
