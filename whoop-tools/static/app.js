@@ -734,7 +734,7 @@
     }).join("");
     const more = $("#wo-more");
     more.hidden = all.length <= 8;
-    more.textContent = woExpanded ? "Show fewer" : `Show all ${all.length} workouts`;
+    more.innerHTML = `${woExpanded ? "Show fewer" : `Show all ${all.length} workouts`}<svg class="m-arrow m-arrow--down" viewBox="0 0 12 12" aria-hidden="true"><path d="${woExpanded ? "m3 7.5 3-3 3 3" : "m3 4.5 3 3 3-3"}"/></svg>`;
     more.setAttribute("aria-expanded", String(woExpanded));
 
     // tap a workout for its heart-rate graph (workoutview.js); edit and delete keep their own clicks
@@ -817,6 +817,7 @@
       const j = await r.json();
       if (!r.ok) { $("#wo-form-err").textContent = j.error || "Save failed"; return; }
       if (j.warning) $("#wo-form-warn").textContent = j.warning;
+      window.vitalsMotion?.toast(j.warning || (_editingId ? "Workout updated." : "Workout added."), j.warning ? "warn" : "ok");
       const dlg = $("#wo-dialog");
       dlg.close?.() || (dlg.hidden = true);
       await refreshData();
@@ -1362,12 +1363,29 @@
 
   /* ───────── Resync ───────── */
   const syncBtns = () => document.querySelectorAll("[data-resync]");
+  const M = window.vitalsMotion;
+  const CHECK = '<svg class="i-check" viewBox="0 0 20 20" aria-hidden="true"><path pathLength="1" d="m4.5 10.5 3.5 3.5 7.5-8"/></svg>';
+  let doneTimer = 0, wasRunning = false;
   function setSyncUI(state, msg, tone) {
+    const idleLabel = (l) => l.closest(".notice") ? "Resync now" : "Resync strap";
+    // a finished sync shows a check and "Synced" for two seconds, then the button rests again
+    const done = state === "idle" && wasRunning && tone === "ok";
+    clearTimeout(doneTimer);
     syncBtns().forEach((b) => {
-      b.dataset.state = state;
+      if (!b.querySelector(".i-check")) b.insertAdjacentHTML("afterbegin", CHECK);
+      b.dataset.state = done ? "done" : state;
       const l = b.querySelector("[data-resync-label]");
-      if (l) l.textContent = state === "running" ? "Syncing…" : l.closest(".notice") ? "Resync now" : "Resync strap";
+      const text = state === "running" ? "Syncing…" : done ? "Synced" : idleLabel(l || b);
+      if (l) M ? M.swapText(l, text) : (l.textContent = text);
     });
+    if (done) doneTimer = setTimeout(() => syncBtns().forEach((b) => {
+      b.dataset.state = "idle";
+      const l = b.querySelector("[data-resync-label]");
+      if (l) M ? M.swapText(l, idleLabel(l)) : (l.textContent = idleLabel(l));
+    }), 2000);
+    // the result also comes up as a toast, since the message line may be off screen
+    if (state === "idle" && wasRunning && msg) M?.toast(msg, tone);
+    wasRunning = state === "running";
     document.querySelectorAll("[data-sync-msg]").forEach((m) => { m.textContent = msg || ""; m.dataset.tone = tone || ""; });
   }
   async function pollSync(before) {

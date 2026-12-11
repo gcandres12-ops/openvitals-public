@@ -942,3 +942,80 @@ canvas:not([style]) { background: var(--surface-2); border-radius: 8px; animatio
 .kc__key span { display: inline-flex; align-items: center; gap: 6px; }
 .kc__key i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
 .kc__key b { color: var(--text); font-weight: 600; }
+
+/* ═════════════ Micro-interactions (motion.js) ═════════════
+   Timings from one set: 150ms in, 120ms out, 90ms press; everything rests under reduced motion. */
+
+/* Loading: a soft light sweeps across each placeholder instead of the whole card blinking */
+.page[aria-busy="true"] .card::after {
+  background: linear-gradient(100deg, var(--surface-2) 30%, color-mix(in srgb, var(--text) 7%, var(--surface-2)) 50%, var(--surface-2) 70%) 0 0 / 300% 100%;
+  animation: sweep 1.6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+@keyframes sweep { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .page[aria-busy="true"] .card::after { animation: none; } }
+
+/* Greeting: the words rise in once */
+.rv { display: inline-block; animation: rv 600ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes rv { from { opacity: 0; transform: translateY(0.4em); filter: blur(4px); } }
+
+/* Resync: the label shimmers while it works, then a check draws in and holds */
+[data-resync] [data-resync-label] { display: inline-block; }
+[data-resync][data-state="running"] [data-resync-label] {
+  background: linear-gradient(90deg, currentColor 35%, color-mix(in srgb, currentColor 35%, transparent) 50%, currentColor 65%) 0 0 / 250% 100%;
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  animation: shimmer 1.5s linear infinite;
+}
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+[data-resync] .i-check { display: none; }
+[data-resync][data-state="done"] svg:not(.i-check) { display: none; }
+[data-resync][data-state="done"] .i-check { display: block; color: var(--good); }
+[data-resync][data-state="done"] .i-check path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 360ms 60ms cubic-bezier(0.23, 1, 0.32, 1) forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  [data-resync][data-state="running"] [data-resync-label] { animation: none; -webkit-text-fill-color: currentColor; background: none; }
+  [data-resync][data-state="done"] .i-check path { animation: none; stroke-dashoffset: 0; }
+}
+
+/* Theme: the icon that shows turns in */
+.icon-btn .i-sun, .icon-btn .i-moon, .side__theme .i-sun, .side__theme .i-moon { animation: iconin 420ms cubic-bezier(0.23, 1, 0.32, 1); }
+@keyframes iconin { from { opacity: 0; transform: rotate(-90deg) scale(0.5); } }
+@media (prefers-reduced-motion: reduce) { .icon-btn svg, .side__theme svg { animation: none !important; } }
+
+/* Add workout: the plus turns a quarter on hover */
+.plus { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; transition: transform 150ms cubic-bezier(0.23, 1, 0.32, 1); }
+#wo-add-btn:hover .plus { transform: rotate(90deg); }
+#wo-add-btn:active .plus { transform: rotate(90deg) scale(0.85); transition-duration: 90ms; }
+
+/* Text links that lead somewhere: the arrow steps 3px right */
+.m-arrow { display: inline-block; width: 0.85em; height: 0.85em; margin-left: 3px; vertical-align: -0.08em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform 120ms ease-out; }
+:is(a, button):hover > .m-arrow { transform: translateX(3px); transition-duration: 150ms; }
+
+/* Checkbox: the tick grows in */
+.alarm__check input { appearance: none; -webkit-appearance: none; margin: 0; width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid var(--border-strong); background: var(--surface);
+  display: inline-grid; place-items: center; cursor: pointer; transition: background-color 150ms, border-color 150ms; }
+.alarm__check input::after { content: ""; width: 10px; height: 10px; background: var(--bg);
+  clip-path: polygon(14% 52%, 0 66%, 38% 100%, 100% 22%, 86% 8%, 38% 72%); opacity: 0; transform: scale(0.7); transition: opacity 160ms, transform 160ms cubic-bezier(0.23, 1, 0.32, 1); }
+.alarm__check input:checked { background: var(--text); border-color: var(--text); }
+.alarm__check input:checked::after { opacity: 1; transform: none; }
+.alarm__check input:active { transform: scale(0.92); }
+.alarm__check input:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.alarm__check { min-height: 44px; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .alarm__check input::after { transition: none; } }
+
+/* Toasts: bottom centre, above the phone's tab bar */
+.toasts { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 1000;
+  display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; width: min(92vw, 420px); }
+.toast { pointer-events: auto; display: flex; align-items: flex-start; gap: 10px; max-width: 100%; padding: 11px 14px; border-radius: 12px; cursor: pointer; text-align: left;
+  font: 500 0.8125rem/1.4 var(--sans, inherit); color: var(--text); background: var(--surface); border: 1px solid var(--border-strong);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.28); animation: toastin 260ms cubic-bezier(0.23, 1, 0.32, 1); }
+.toast__dot { flex: none; width: 8px; height: 8px; margin-top: 5px; border-radius: 50%; background: var(--text-3); }
+.toast[data-tone="ok"] .toast__dot { background: var(--good); }
+.toast[data-tone="warn"] .toast__dot { background: var(--fair); }
+@keyframes toastin { from { opacity: 0; transform: translateY(12px) scale(0.96); } }
+@media (max-width: 760px) { .toasts { bottom: calc(84px + env(safe-area-inset-bottom)); } }
+@media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
+
+/* Confetti canvas sits over everything and takes no clicks */
+.confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 1001; }
+:is(a, button):hover > .m-arrow--down { transform: translateY(2px); }
+.home__title[aria-label] { white-space: normal; }

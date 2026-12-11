@@ -20,7 +20,8 @@
   function dial(id, { frac, value, unit, sub, zone, pending }) {
     const el = document.getElementById(id);
     $(".dial__value", el).setAttribute("stroke-dasharray", `${(Math.max(0, Math.min(1, frac || 0)) * C).toFixed(1)} ${C.toFixed(1)}`);
-    $("[data-v]", el).textContent = value;
+    const M = window.vitalsMotion;
+    M ? M.setNum($("[data-v]", el), value, { ms: 1000 }) : ($("[data-v]", el).textContent = value);
     $("[data-u]", el).textContent = value === "—" ? "" : unit;
     $("[data-sub]", el).textContent = sub;
     el.dataset.zone = zone || "none";
@@ -31,7 +32,8 @@
   function render(h) {
     $("#home-date").textContent = dLong.format(new Date(h.date + "T12:00"));
     const hr = new Date().getHours();
-    $("#home-title").textContent = hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening";
+    const greet = hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening";
+    window.vitalsMotion ? window.vitalsMotion.reveal($("#home-title"), greet) : ($("#home-title").textContent = greet);
     $("#home-streak-n").textContent = h.streak;
 
     const S = h.sleep, R = h.recovery, T = h.strain;
@@ -71,6 +73,19 @@
     }).join("") : `<li class="act act--empty">No workouts yet today</li>`;
 
     renderVitals(h.vitals);
+    cheer(h);
+  }
+
+  // A green recovery gets one small burst from its dial, once a day, while Home is in view
+  function cheer(h) {
+    const M = window.vitalsMotion, R = h.recovery;
+    if (!M || R.value == null || R.zone !== "good" || document.body.dataset.view !== "home" || document.hidden) return;
+    try { if (localStorage.getItem("vitals-cheer") === h.date) return; localStorage.setItem("vitals-cheer", h.date); } catch { return; }
+    const d = document.getElementById("dial-recovery").getBoundingClientRect();
+    if (d.bottom < 0 || d.top > innerHeight) return;
+    const css = getComputedStyle(document.documentElement);
+    const col = ["--good", "--m-strain", "--m-sleep", "--fair"].map((v) => css.getPropertyValue(v).trim()).filter(Boolean);
+    setTimeout(() => M.confetti(d.left + d.width / 2, d.top + d.height * 0.45, col), 700);
   }
 
   // Vitals from last night, each beside your usual once the strap knows it
@@ -94,6 +109,7 @@
         : sk.status === "learning" ? `Learning your usual · ${sk.nights}\u00a0of\u00a03\u00a0nights` : "Too little worn time asleep"),
       calRow(V.calories),
     ].join("");
+    window.vitalsMotion?.countIn(el);
     el.querySelector("[data-body]")?.addEventListener("click", openBody);
   }
 
@@ -101,7 +117,7 @@
   function calRow(K) {
     if (!K) return "";
     const sub = K.value != null ? (K.so_far ? "burned so far today, from heart rate" : "burned today, estimated from heart rate")
-      : K.setup ? `<button type="button" class="linkbtn" data-body>Add your body data</button> to estimate it` : esc(K.why || "");
+      : K.setup ? `<button type="button" class="linkbtn" data-body>Add your body data<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6h7M6.5 3l3 3-3 3"/></svg></button> to estimate it` : esc(K.why || "");
     // resting and active (heart rate above resting) side by side, so the full-width row has a reason
     const act = K.value != null && K.active != null ? Math.min(K.active, K.value) : null;
     const split = act == null ? "" : `<div class="kc" role="img" aria-label="${fmt(K.value - act)} kcal resting, ${fmt(act)} kcal active">
@@ -141,6 +157,7 @@
           const j = await r.json().catch(() => ({}));
           if (!r.ok) throw new Error(j.error || "Couldn't save.");
           bodyDlg.close();
+          window.vitalsMotion?.toast("Body data saved. Calories update in a moment.", "ok");
           load();
         } catch (ex) { err.textContent = ex.message; err.hidden = false; } });
       });

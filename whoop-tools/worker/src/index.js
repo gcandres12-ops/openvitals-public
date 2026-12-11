@@ -101,7 +101,9 @@ input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .err:empty{display:none}
 .fine{color:var(--text-3);font-size:0.75rem;text-align:center}
 [hidden]{display:none!important}
-@media (prefers-reduced-motion:reduce){.btn{transition:none}.btn:not(:disabled):active{transform:none}}
+main:has(.err:not(:empty)) form{animation:shake 380ms ease-out}
+@keyframes shake{20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}
+@media (prefers-reduced-motion:reduce){.btn{transition:none}.btn:not(:disabled):active{transform:none}main form{animation:none!important}}
 </style></head><body>
 ${body}
 <p class="fine">Private dashboard. Not a medical device.</p>

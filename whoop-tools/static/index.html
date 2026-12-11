@@ -35,18 +35,19 @@
 </style>
 <link rel="preload" href="/static/funnel-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/static/funnel-display.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/static/app.css?v=48">
-<link rel="stylesheet" href="/static/sport.css?v=48">
+<link rel="stylesheet" href="/static/app.css?v=49">
+<link rel="stylesheet" href="/static/sport.css?v=49">
 <script src="/static/chart.umd.js" defer></script>
-<script src="/static/app.js?v=48" defer></script>
-<script src="/static/heart.js?v=48" defer></script>
-<script src="/static/stress.js?v=48" defer></script>
-<script src="/static/training.js?v=48" defer></script>
-<script src="/static/home.js?v=48" defer></script>
-<script src="/static/insights.js?v=48" defer></script>
-<script src="/static/sleep.js?v=48" defer></script>
-<script src="/static/dayview.js?v=48" defer></script>
-<script src="/static/workoutview.js?v=48" defer></script>
+<script src="/static/motion.js?v=49" defer></script>
+<script src="/static/app.js?v=49" defer></script>
+<script src="/static/heart.js?v=49" defer></script>
+<script src="/static/stress.js?v=49" defer></script>
+<script src="/static/training.js?v=49" defer></script>
+<script src="/static/home.js?v=49" defer></script>
+<script src="/static/insights.js?v=49" defer></script>
+<script src="/static/sleep.js?v=49" defer></script>
+<script src="/static/dayview.js?v=49" defer></script>
+<script src="/static/workoutview.js?v=49" defer></script>
 </head>
 <body>
 <div id="splash" aria-hidden="true"><img src="/static/brand/vitals-v.svg" alt="" width="96" height="96"></div>
@@ -632,7 +633,7 @@
               <h3 id="wo-h" class="card__title">Workouts</h3>
               <span class="card__hint" id="wo-count"></span>
               <span class="wo-strava" id="wo-strava" hidden><span class="wo-strava__dot" aria-hidden="true"></span><span id="wo-strava-text" aria-live="off"></span></span>
-              <button class="btn btn--ghost btn-sm" type="button" id="wo-add-btn" style="margin-left:auto">+ Add workout</button>
+              <button class="btn btn--ghost btn-sm" type="button" id="wo-add-btn" style="margin-left:auto"><svg class="plus" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5v9M1.5 6h9"/></svg>Add workout</button>
             </header>
             <div class="table-wrap" tabindex="0" role="region" aria-labelledby="wo-h">
               <table class="table">
@@ -651,7 +652,7 @@
                 <tbody id="wo-body"></tbody>
               </table>
             </div>
-            <div class="card__foot"><button class="btn btn--ghost" type="button" id="wo-more" hidden>Show all workouts</button></div>
+            <div class="card__foot"><button class="btn btn--ghost" type="button" id="wo-more" hidden>Show all workouts<svg class="m-arrow m-arrow--down" viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button></div>
           </article>
 
           <!-- Manual workout entry dialog -->
