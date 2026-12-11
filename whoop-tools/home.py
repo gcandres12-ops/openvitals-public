@@ -131,11 +131,12 @@ def calories(c, strain_row, inputs=None):
     if missing:
         return {"value": None, "setup": True, "why": "Add your body data to estimate it"}
     e = (inputs or {}).get("energy") or {}
+    act = e.get("active_kcal")
     if kj is None and (inputs or {}).get("ongoing") and e.get("kcal") is not None:
-        return {"value": round(e["kcal"]), "setup": False, "why": None, "so_far": True}
+        return {"value": round(e["kcal"]), "active": act, "setup": False, "why": None, "so_far": True}
     if kj is None:
         return {"value": None, "setup": False, "why": strain_row.get("energy_why") or "Not enough worn time today yet"}
-    return {"value": round(kj / energy.KJ_PER_KCAL), "setup": False, "why": None}
+    return {"value": round(kj / energy.KJ_PER_KCAL), "active": act, "setup": False, "why": None}
 
 
 def today_workouts(c, today, now):

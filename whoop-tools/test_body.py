@@ -33,7 +33,7 @@ class TestBody(unittest.TestCase):
         self.assertTrue(home.calories(c, {})["setup"])
         self.post({"sex": "male", "weight_kg": "70", "height_cm": "175", "birth_year": "1995"})
         k = home.calories(c, {"kilojoule": 4184.0 * 2})
-        self.assertEqual(k, {"value": 2000, "setup": False, "why": None})
+        self.assertEqual(k, {"value": 2000, "active": None, "setup": False, "why": None})
         self.assertFalse(home.calories(c, {"energy_why": "too little worn time"})["setup"])
         c.close()
 

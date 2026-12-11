@@ -24,22 +24,37 @@
     if (new URLSearchParams(location.search).get("grid")) document.documentElement.dataset.grid = "1"; // show the 8px layout grid
   })();
 </script>
+<style>
+  /* Opening splash for the installed phone app only: the V on its ground until the data is drawn */
+  #splash { display: none; }
+  @media (display-mode: standalone) {
+    #splash { display: grid; place-items: center; position: fixed; inset: 0; z-index: 1000; background: #222526; transition: opacity 300ms ease-out; }
+    #splash img { width: 96px; height: 96px; }
+    html.ready #splash { opacity: 0; pointer-events: none; }
+  }
+</style>
 <link rel="preload" href="/static/funnel-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/static/funnel-display.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/static/app.css?v=45">
-<link rel="stylesheet" href="/static/sport.css?v=45">
+<link rel="stylesheet" href="/static/app.css?v=46">
+<link rel="stylesheet" href="/static/sport.css?v=46">
 <script src="/static/chart.umd.js" defer></script>
-<script src="/static/app.js?v=45" defer></script>
-<script src="/static/heart.js?v=45" defer></script>
-<script src="/static/stress.js?v=45" defer></script>
-<script src="/static/training.js?v=45" defer></script>
-<script src="/static/home.js?v=45" defer></script>
-<script src="/static/insights.js?v=45" defer></script>
-<script src="/static/sleep.js?v=45" defer></script>
-<script src="/static/dayview.js?v=45" defer></script>
-<script src="/static/workoutview.js?v=45" defer></script>
+<script src="/static/app.js?v=46" defer></script>
+<script src="/static/heart.js?v=46" defer></script>
+<script src="/static/stress.js?v=46" defer></script>
+<script src="/static/training.js?v=46" defer></script>
+<script src="/static/home.js?v=46" defer></script>
+<script src="/static/insights.js?v=46" defer></script>
+<script src="/static/sleep.js?v=46" defer></script>
+<script src="/static/dayview.js?v=46" defer></script>
+<script src="/static/workoutview.js?v=46" defer></script>
 </head>
 <body>
+<div id="splash" aria-hidden="true"><img src="/static/brand/vitals-v.svg" alt="" width="96" height="96"></div>
+<script>
+  setTimeout(function () { document.documentElement.classList.add("ready"); }, 4000);   // never longer than 4 s
+  // offline support for the phone site (https); the Mac dashboard is plain http and skips it
+  if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("/sw.js").catch(function () {});
+</script>
 <a class="skip" href="#main">Skip to content</a>
 
 <div class="shell">

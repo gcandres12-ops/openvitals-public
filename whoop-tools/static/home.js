@@ -64,7 +64,7 @@
       const dur = mins ? (mins >= 60 ? `${Math.floor(mins / 60)} h ${mins % 60} min` : `${mins} min`) : "";
       // WHOOP says "running"/"cycling", Strava "Run"/"Ride": one key for the dot's colour
       const sp = String(w.sport_name || "").toLowerCase();
-      const kind = /run|jog|trail/.test(sp) ? "running" : /ride|cycl|bik/.test(sp) ? "cycling" : sp;
+      const kind = /run|jog|trail/.test(sp) ? "running" : /ride|cycl|bik/.test(sp) ? "cycling" : /swim/.test(sp) ? "swimming" : sp;
       return `<li class="act" data-sport="${esc(kind)}"><span class="act__dot" aria-hidden="true"></span>
         <span class="act__main"><span class="act__name">${esc(w.name || SPORT[w.sport_name] || w.sport_name)}</span><span class="act__when">${tShort.format(s)} · ${[dur, km].filter(Boolean).join(" · ")}</span></span>
         <span class="act__strain" title="Strain built up during this workout, estimated from heart rate"><b>${w.strain == null ? "—" : fmt(w.strain, 1)}</b><small>strain</small></span></li>`;
@@ -102,8 +102,13 @@
     if (!K) return "";
     const sub = K.value != null ? (K.so_far ? "burned so far today, from heart rate" : "burned today, estimated from heart rate")
       : K.setup ? `<button type="button" class="linkbtn" data-body>Add your body data</button> to estimate it` : esc(K.why || "");
-    return `<div class="vital5"${K.value == null ? ' data-state="na"' : ""}><dt>Calories</dt>
-      <dd><span class="tile__num">${K.value == null ? "—" : fmt(K.value)}</span>${K.value != null ? "<small>kcal</small>" : ""}</dd><p class="tile__sub">${sub}</p></div>`;
+    // resting and active (heart rate above resting) side by side, so the full-width row has a reason
+    const act = K.value != null && K.active != null ? Math.min(K.active, K.value) : null;
+    const split = act == null ? "" : `<div class="kc" role="img" aria-label="${fmt(K.value - act)} kcal resting, ${fmt(act)} kcal active">
+        <span class="kc__bar"><span class="kc__rest" style="flex:${K.value - act}"></span><span class="kc__act" style="flex:${act}"></span></span>
+        <span class="kc__key"><span><i class="kc__rest"></i>Resting <b>${fmt(K.value - act)}</b></span><span><i class="kc__act"></i>Active <b>${fmt(act)}</b></span></span></div>`;
+    return `<div class="vital5 vital5--cal"${K.value == null ? ' data-state="na"' : ""}><dt>Calories</dt>
+      <dd><span class="tile__num">${K.value == null ? "—" : fmt(K.value)}</span>${K.value != null ? "<small>kcal</small>" : ""}</dd><p class="tile__sub">${sub}</p>${split}</div>`;
   }
 
   let bodyDlg = null;

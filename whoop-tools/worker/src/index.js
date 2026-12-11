@@ -540,6 +540,11 @@ export default {
     const path = url.pathname;
 
     if (PUBLIC.has(path)) return env.ASSETS.fetch(req);
+    // offline support (static/sw.js) at the root so it covers the whole site; it holds no data
+    if (path === "/sw.js") {
+      const res = await env.ASSETS.fetch(new Request(new URL("/static/sw.js", url), req));
+      return new Response(res.body, { status: res.status, headers: { "content-type": "text/javascript", "cache-control": "no-cache" } });
+    }
 
     if (path === "/login") {
       if (req.method === "POST") {

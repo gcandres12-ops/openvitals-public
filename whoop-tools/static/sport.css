@@ -927,3 +927,18 @@ canvas:not([style]) { background: var(--surface-2); border-radius: 8px; animatio
 .wv__zlist li { display: inline-flex; align-items: center; gap: 6px; }
 .wv__zlist .zo-seg { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
 .wv__zlist b { color: var(--text); font-weight: 600; }
+
+/* Swims on Home's activity list */
+.act[data-sport="swimming"] .act__dot { background: var(--m-swim); }
+:root { --m-swim: #1fb5c9; }
+:root[data-theme="light"] { --m-swim: #0e8fa1; }
+
+/* Calories: resting and active split under the number */
+.kc { margin-top: 12px; }
+.kc__bar { display: flex; gap: 2px; height: 8px; border-radius: 4px; overflow: hidden; }
+.kc__bar .kc__rest, .kc__key i.kc__rest { background: var(--text-3); opacity: 0.45; }
+.kc__bar .kc__act, .kc__key i.kc__act { background: var(--m-strain, var(--accent)); }
+.kc__key { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 8px; font-family: var(--mono); font-size: 0.75rem; color: var(--text-3); }
+.kc__key span { display: inline-flex; align-items: center; gap: 6px; }
+.kc__key i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
+.kc__key b { color: var(--text); font-weight: 600; }

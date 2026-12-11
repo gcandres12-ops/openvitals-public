@@ -304,6 +304,8 @@
 
     if (d.cloud && d.sync?.cloud) parts.push(`Mac pushed ${ago(d.sync.cloud * 1000)}`);
     document.querySelectorAll("[data-cloud-only]").forEach((n) => { n.hidden = !d.cloud; });
+    // offline on the phone: the service worker (sw.js) answered with the last saved copy
+    if (d._savedAt) parts.unshift(`Offline · saved ${ago(d._savedAt)}`);
     $("#sync-text").textContent = parts.join(" · ") || "Not synced yet";
     const chip = $("#sync-status");
     chip.toggleAttribute("data-stale", !d.sync?.ble || Date.now() - d.sync.ble * 1000 > 6 * 36e5);
@@ -1432,6 +1434,7 @@
       const r = await fetch(summaryUrl(), { cache: "no-store" });
       if (!r.ok) throw new Error(r.status);
       DATA = await r.json();
+      DATA._savedAt = +r.headers.get("x-vitals-cached") || null;
       for (const k of ["recovery", "sleep", "cycle", "workout", "today_hr", "soc", "logs", "nights", "coverage", "alerts"]) {
         if (!Array.isArray(DATA[k])) DATA[k] = [];
       }
@@ -1448,7 +1451,9 @@
       routePeriod();
       renderPeriod();
       dispatchEvent(new CustomEvent("vitals:data", { detail: DATA }));
+      document.documentElement.classList.add("ready");   // hides the phone app's splash
     } catch (e) {
+      document.documentElement.classList.add("ready");
       console.error(e);
       main.setAttribute("aria-busy", "false");
       err.hidden = false;
@@ -1474,6 +1479,8 @@
         const r = await fetch(summaryUrl(), { cache: "no-store" });
         if (!r.ok) return;
         const fresh = await r.json();
+        // back online after showing a saved copy: load everything again
+        if (DATA._savedAt && !r.headers.get("x-vitals-cached")) { refreshedAt = Date.now(); return load(); }
         for (const k of ["today_hr", "today", "today_ext_hr", "today_ext", "strava", "personal", "battery", "pack_battery", "sync", "counts", "soc", "logs", "stress", "alerts"]) DATA[k] = fresh[k];
         refreshedAt = Date.now();
         renderHeader(DATA);
@@ -1482,6 +1489,7 @@
       } catch { /* next tick */ } finally { refreshing = false; }
     };
     setInterval(refresh, 60_000);
+    addEventListener("online", () => { refreshedAt = 0; refresh(); });
     document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - refreshedAt > 10_000) { pollLive(); refresh(); } });
   });
 })();
