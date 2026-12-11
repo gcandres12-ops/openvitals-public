@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Vitals">
+  <!-- Vitals mark: the V of Big Shoulders Display Black (SIL Open Font License), traced to a shape so
+       it needs no font. Mist Blue V, Coral Pink rim, Graphite ground. -->
+  <rect width="512" height="512" rx="116" fill="#FF6574"/>
+  <rect x="18" y="18" width="476" height="476" rx="100" fill="#222526"/>
+  <path fill="#CCDCEF" transform="translate(99.85 -14) scale(.45)" d="M110 200H265L324 600L333 864H361L370 600L429 200H584L468 1000H226Z"/>
+</svg>

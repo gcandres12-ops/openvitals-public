@@ -62,8 +62,8 @@ const SHELL = (title, body, script = "") => `<!doctype html><html lang="en"><hea
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Vitals">
 <meta name="color-scheme" content="dark light">
-<link rel="manifest" href="/static/manifest.webmanifest"><link rel="apple-touch-icon" href="/static/icon-180.png">
-<link rel="icon" type="image/png" href="/static/favicon.png">
+<link rel="manifest" href="/static/manifest.webmanifest?v=2"><link rel="apple-touch-icon" href="/static/icon-180.png?v=2">
+<link rel="icon" type="image/png" href="/static/favicon.png?v=2">
 <link rel="preload" href="/static/inter-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/static/inter-500.woff2" as="font" type="font/woff2" crossorigin>
 <title>${title}</title>
