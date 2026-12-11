@@ -894,3 +894,8 @@ canvas:not([style]) { background: var(--surface-2); border-radius: 8px; animatio
 @media (hover: hover) { .fold > summary:hover { color: var(--text); } }
 .fold > .fine { margin-top: 0; }
 .tile__sub { text-wrap: pretty; }
+
+/* The V mark beside VITALS in the top bar (static/brand/vitals-v.svg) */
+.brand { flex-direction: row !important; align-items: center !important; gap: 10px !important; }
+.brand__logo { display: block; flex: none; width: 34px; height: 34px; }
+@media (max-width: 760px) { .brand__logo { width: 30px; height: 30px; } .brand { gap: 9px !important; } }
