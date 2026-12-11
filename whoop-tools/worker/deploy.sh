@@ -15,6 +15,7 @@ DBNAME="${D1_NAME:-whoop-backup}"
 # Assets: the same static front end the local dashboard serves.
 mkdir -p dist/static
 cp ../static/*.* dist/static/
+mkdir -p dist/static/brand && cp ../static/brand/*.svg dist/static/brand/   # the V logo
 cp ../static/index.html dist/index.html
 sed -e "s/__NAME__/$NAME/" -e "s/__DBID__/$DBID/" -e "s/__DBNAME__/$DBNAME/" wrangler.template.jsonc > wrangler.jsonc
 
