@@ -405,6 +405,9 @@ async function summary(env, url) {
     logs: logs.results,
     today_hr: today.results,
     today: todayStats(m.today_json),
+    // Strava heart rate filling the strap's gaps today (worked out on the Mac): the page keeps it
+    // only when its date is today there
+    today_ext: todayStats(m.today_ext_json),
     archive: { start: arch.results[0]?.a ?? null, end: arch.results[0]?.b ?? null },
     nights,
     estimates: estimates(est.results),

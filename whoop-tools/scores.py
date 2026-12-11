@@ -492,6 +492,16 @@ def hr_samples(c, a, b):
     return sorted(strap + fill)
 
 
+def ext_fill(c, a, b, bucket=10):
+    """The workout heart rate (Strava) that fills the strap's gaps in [a, b), as the app draws it:
+    [[ts, hr]] per `bucket` seconds (median), the same samples strain counts (hr_samples)."""
+    by = {}
+    for ts, hr, cap in hr_samples(c, a, b):
+        if cap == EXT_STEP_MAX_S:
+            by.setdefault(int(ts // bucket) * bucket, []).append(hr)
+    return [[t, sorted(v)[len(v) // 2]] for t, v in sorted(by.items())]
+
+
 def heart_zones(c, a, b, rest, top):
     """Minutes in WHOOP zones 0..5 for [a, b), plus minutes under zone 0, recorded seconds,
     average and highest heart rate. Seconds further than a minute apart are a gap. Uses the

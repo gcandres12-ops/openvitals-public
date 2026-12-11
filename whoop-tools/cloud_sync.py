@@ -363,6 +363,8 @@ def main(fast=False, force=False):
             import learn
             midnight, tomorrow = metrics.day_bounds(0)
             st = metrics.day_stats(c, midnight, tomorrow, learn.high_hr(c)) or {}
+            meta.append({"key": "today_ext_json", "value": json.dumps(
+                {"date": time.strftime("%Y-%m-%d"), "hr": scores.ext_fill(c, midnight, tomorrow)})})
             meta.append({"key": "today_json", "value": json.dumps(dict(
                 {k: st.get(k) for k in ("rmssd", "n_rr", "resting", "high_s", "recorded_s")},
                 date=time.strftime("%Y-%m-%d")))})

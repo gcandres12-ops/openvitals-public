@@ -94,6 +94,8 @@ def summary():
         feel = c.execute("SELECT feel FROM daily_night WHERE date=?", (time.strftime("%Y-%m-%d"),)).fetchone()
         return jsonify({
             "today_hr": today_hr,
+            # a workout's own heart rate (Strava) where the strap recorded nothing: the strap off
+            "today_ext_hr": [{"ts": t, "hr": h} for t, h in scores.ext_fill(c, midnight, tomorrow)],
             # same numbers the Telegram message uses (metrics.py), so the two never disagree
             "today": {k: stats.get(k) for k in ("rmssd", "n_rr", "resting", "high_s", "recorded_s")},
             "battery": metrics.battery(c),

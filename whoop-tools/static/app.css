@@ -1014,3 +1014,8 @@ dialog.bd::backdrop { background: rgba(0,0,0,.6); }
 .bd__in em { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-style: normal; color: var(--text-3); text-transform: none; }
 .bd__err { margin: 0 0 10px; color: var(--low); font-size: 13px; }
 .bd__actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+.dv__key { display: flex; gap: 16px; margin: 0 0 8px; padding: 0; list-style: none; font-size: 12px; color: var(--text-2); }
+.dv__key:empty { display: none; }
+.dv__key li { display: inline-flex; align-items: center; gap: 6px; }
+.dv__ln { width: 18px; height: 0; border-top: 2px solid var(--c); }
+.dv__key li + li .dv__ln { border-top-style: dashed; }

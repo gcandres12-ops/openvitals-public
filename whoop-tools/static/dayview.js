@@ -27,19 +27,30 @@
       <button class="dv__close" type="button" aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button>
     </div>
     <dl class="dv__stats" id="dv-stats"></dl>
+    <ul class="dv__key" id="dv-key" aria-label="Lines"></ul>
     <div class="dv__chart"><canvas id="dv-canvas" role="img"></canvas></div>
     <p class="dv__note" id="dv-note"></p>`;
   document.body.append(dlg);
   dlg.querySelector(".dv__close").addEventListener("click", () => dlg.close());
   dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });     // tap outside
-  dlg.addEventListener("close", () => { chart?.destroy(); chart = null; kind = null; });
+  // the close event comes a moment later: a view reopened in between keeps its chart
+  dlg.addEventListener("close", () => { if (dlg.open) return; chart?.destroy(); chart = null; kind = null; });
 
   const midnight = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return +d; };
 
-  // heart rate: one point a minute (the median), a gap where the strap was off or not read
-  function hrMinutes() {
+  // Strava heart rate where the strap recorded nothing (worked out on the Mac): the Mac sends
+  // [{ts, hr}], the phone site {date, hr: [[ts, hr]]} for the Mac's date
+  function extRows() {
+    if (Array.isArray(DATA?.today_ext_hr)) return DATA.today_ext_hr;
+    const e = DATA?.today_ext, d = new Date();
+    const local = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    return e?.date === local && Array.isArray(e.hr) ? e.hr.map(([ts, hr]) => ({ ts, hr })) : [];
+  }
+
+  // heart rate: one point a minute (the median), a gap where nothing was read
+  function hrMinutes(rows = DATA?.today_hr || []) {
     const t0 = midnight() / 1000, by = new Map();
-    for (const r of DATA?.today_hr || []) {
+    for (const r of rows) {
       if (!(r.hr > 0) || r.ts < t0) continue;
       const m = Math.floor(r.ts / 60) * 60;
       (by.get(m) || by.set(m, []).get(m)).push(r.hr);
@@ -75,30 +86,41 @@
   });
 
   function drawHr() {
-    const pts = hrMinutes(), vals = pts.map((p) => p.y).filter((v) => v != null);
-    const color = css("--m-hr-ui") || css("--accent");
+    const pts = hrMinutes(), ext = hrMinutes(extRows());
+    const sv = pts.map((p) => p.y).filter((v) => v != null), ev = ext.map((p) => p.y).filter((v) => v != null);
+    const vals = sv.concat(ev);
+    const color = css("--m-hr-ui") || css("--accent"), extColor = css("--m-rhr") || color;
     $("#dv-title").textContent = "Heart rate";
     const t = DATA?.today || {}, d = new Date();
     const local = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     const rest = !t.date || t.date === local ? t.resting : null;     // the phone site's copy says which day it is for
     $("#dv-stats").innerHTML = vals.length
       ? stat("Lowest", n0.format(Math.min(...vals)), "bpm") + stat("Average", n0.format(vals.reduce((a, b) => a + b, 0) / vals.length), "bpm")
-        + stat("Highest", n0.format(Math.max(...vals)), "bpm") + stat("Resting", rest ? n0.format(rest) : "—", "bpm") + stat("Recorded", hm(vals.length))
+        + stat("Highest", n0.format(Math.max(...vals)), "bpm") + stat("Resting", rest ? n0.format(rest) : "—", "bpm")
+        + stat("Recorded", hm(vals.length))
       : stat("Recorded", "—");
-    $("#dv-note").textContent = "One point a minute. Gaps are times the strap was off your wrist or out of range of the Mac.";
+    $("#dv-note").textContent = "One point a minute. Gaps are times the strap was off your wrist or out of range of the Mac."
+      + (ev.length ? ` The lighter line (${hm(ev.length)}) is your workout's heart rate from Strava, where the strap recorded nothing.` : "");
+    $("#dv-key").innerHTML = ev.length
+      ? `<li><span class="dv__ln" style="--c:${color}"></span>Strap</li><li><span class="dv__ln" style="--c:${extColor}"></span>From Strava</li>` : "";
     chart = new Chart($("#dv-canvas"), {
       type: "line",
-      data: { datasets: [{ data: pts, spanGaps: false, borderColor: color, borderWidth: 1.6, tension: 0.25, pointRadius: 0, pointHoverRadius: 4,
-                           pointHoverBackgroundColor: color, pointHoverBorderColor: css("--surface"), pointHoverBorderWidth: 2, fill: false }] },
+      data: { datasets: [
+        { label: "Strap", data: pts, spanGaps: false, borderColor: color, borderWidth: 1.6, tension: 0.25, pointRadius: 0, pointHoverRadius: 4,
+          pointHoverBackgroundColor: color, pointHoverBorderColor: css("--surface"), pointHoverBorderWidth: 2, fill: false },
+        { label: "From Strava", data: ext, spanGaps: false, borderColor: extColor, borderWidth: 1.6, borderDash: [5, 3], tension: 0.25, pointRadius: 0, pointHoverRadius: 4,
+          pointHoverBackgroundColor: extColor, pointHoverBorderColor: css("--surface"), pointHoverBorderWidth: 2, fill: false },
+      ] },
       options: { responsive: true, maintainAspectRatio: false, animation: false, normalized: true,
         interaction: { mode: "nearest", axis: "x", intersect: false },
-        plugins: { legend: { display: false }, tooltip: tooltip((i) => ` ${i.parsed.y} bpm`) },
+        plugins: { legend: { display: false }, tooltip: tooltip((i) => ` ${i.parsed.y} bpm${i.datasetIndex ? " · from Strava" : ""}`) },
         scales: axes({ grace: "8%" }) },
     });
-    $("#dv-canvas").setAttribute("aria-label", vals.length ? `Heart rate today from midnight, ${Math.min(...vals)} to ${Math.max(...vals)} bpm` : "No heart rate today yet");
+    $("#dv-canvas").setAttribute("aria-label", vals.length ? `Heart rate today from midnight, ${Math.min(...vals)} to ${Math.max(...vals)} bpm${ev.length ? `, ${hm(ev.length)} of it from Strava` : ""}` : "No heart rate today yet");
   }
 
   function drawStress() {
+    $("#dv-key").innerHTML = "";
     const s = DATA?.stress, series = Array.isArray(s?.series) ? s.series : [];
     const pts = series.map((w) => ({ x: w.ts * 1000 + 150000, y: w.score }));
     const scored = series.filter((w) => w.score != null);
