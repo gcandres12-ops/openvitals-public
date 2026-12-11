@@ -86,7 +86,55 @@
       row("Skin temperature", sk?.dev_c == null ? "—" : `${sk.dev_c >= 0 ? "+" : "−"}${fmt(Math.abs(sk.dev_c), 1)}`, "°C",
         !sk ? "No night recorded" : sk.status === "ok" ? "vs your usual (approximate)" : sk.status === "learning" ? `Learning your usual · ${sk.nights} of 3 nights` : "Too little worn time asleep"),
       row("Blood oxygen", "—", "%", V.spo2.why, "na"),
+      calRow(V.calories),
     ].join("");
+    el.querySelector("[data-body]")?.addEventListener("click", openBody);
+  }
+
+  // Calories burned today (energy.py on the Mac, from heart rate and your body data)
+  function calRow(K) {
+    if (!K) return "";
+    const sub = K.value != null ? "burned today so far, estimated from heart rate"
+      : K.setup ? `<button type="button" class="linkbtn" data-body>Add your body data</button> to estimate it` : esc(K.why || "");
+    return `<div class="vital5"${K.value == null ? ' data-state="na"' : ""}><dt>Calories</dt>
+      <dd><span class="tile__num">${K.value == null ? "—" : fmt(K.value)}</span>${K.value != null ? "<small>kcal</small>" : ""}</dd><p class="tile__sub">${sub}</p></div>`;
+  }
+
+  let bodyDlg = null;
+  function openBody() {
+    if (!bodyDlg) {
+      bodyDlg = document.createElement("dialog");
+      bodyDlg.className = "bd";
+      bodyDlg.setAttribute("aria-labelledby", "bd-h");
+      bodyDlg.innerHTML = `<form method="dialog" class="bd__form" novalidate>
+          <h2 id="bd-h" class="bd__title">Your body data</h2>
+          <p class="bd__lead">The calorie estimate needs these. They stay on this Mac; the phone site only gets the calorie number.</p>
+          <label class="bd__f"><span>Sex</span><select name="sex" required><option value="">Choose</option><option value="male">Male</option><option value="female">Female</option></select></label>
+          <label class="bd__f"><span>Weight</span><span class="bd__in"><input name="weight_kg" type="number" inputmode="decimal" min="25" max="300" step="0.1" required><em>kg</em></span></label>
+          <label class="bd__f"><span>Height</span><span class="bd__in"><input name="height_cm" type="number" inputmode="numeric" min="100" max="250" step="1" required><em>cm</em></span></label>
+          <label class="bd__f"><span>Year of birth</span><input name="birth_year" type="number" inputmode="numeric" min="1900" max="${new Date().getFullYear() - 10}" step="1" required></label>
+          <p class="bd__err" role="alert" hidden></p>
+          <div class="bd__actions"><button type="button" class="btn" value="cancel">Cancel</button><button type="submit" class="btn btn--primary">Save</button></div>
+        </form>`;
+      document.body.append(bodyDlg);
+      const f = bodyDlg.querySelector("form"), err = bodyDlg.querySelector(".bd__err");
+      bodyDlg.querySelector('[value="cancel"]').addEventListener("click", () => bodyDlg.close());
+      f.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        err.hidden = true;
+        if (!f.checkValidity()) { err.textContent = "Fill in all four, within sensible ranges."; err.hidden = false; return; }
+        const body = Object.fromEntries(new FormData(f));
+        try {
+          const r = await fetch("/api/body", { method: "POST", headers: { "X-Vitals": "1", "Content-Type": "application/json" }, body: JSON.stringify(body) });
+          if (r.status === 404) throw new Error("Open the dashboard on your Mac to add this: it stays there.");
+          const j = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(j.error || "Couldn't save.");
+          bodyDlg.close();
+          load();
+        } catch (ex) { err.textContent = ex.message; err.hidden = false; }
+      });
+    }
+    bodyDlg.showModal();
   }
 
   async function load() {

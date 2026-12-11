@@ -47,6 +47,7 @@ def summary(c, now=None):
             if d["value"] is None:
                 d["why"] = "Starts tomorrow, your first full day worn"
     vit = vitals(c, today, (rc.get("row") or {}), (sl.get("row") or {}))
+    vit["calories"] = calories(c, st.get("row") or {})
     if sl.get("row"):
         r = sl["row"]
         sl.update(asleep_ms=(r.get("total_in_bed_ms") or 0) - (r.get("total_awake_ms") or 0),
@@ -116,6 +117,19 @@ def vitals(c, today, rec_row, sleep_row):
         "spo2": {"value": None, "why": "Not read from this strap: WHOOP works it out in its cloud"},
         "usual_nights": u.get("nights"),
     }
+
+
+def calories(c, strain_row):
+    """Energy burned today so far (energy.py, kcal), or why not. `setup` when it waits only on
+    your body data, which the app can ask for. The body data itself never leaves the Mac."""
+    import energy
+    body, missing = energy.profile(c)
+    kj = strain_row.get("kilojoule")
+    if missing:
+        return {"value": None, "setup": True, "why": "Add your body data to estimate it"}
+    if kj is None:
+        return {"value": None, "setup": False, "why": strain_row.get("energy_why") or "Not enough worn time today yet"}
+    return {"value": round(kj / energy.KJ_PER_KCAL), "setup": False, "why": None}
 
 
 def today_workouts(c, today, now):

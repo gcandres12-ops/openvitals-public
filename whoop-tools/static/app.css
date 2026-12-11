@@ -998,3 +998,19 @@ dialog.dv::backdrop { background: rgba(0,0,0,.6); }
   .hy__chip--hr .hy__nm { flex: 0 1 auto; }
   .hy__chip--hr { flex-basis: 100%; }
 }
+
+/* ───────── Home: body data for the calorie estimate (home.js) ───────── */
+.linkbtn { padding: 0; border: 0; background: none; color: var(--text); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.linkbtn:hover { color: var(--accent); }
+dialog.bd { width: min(420px, calc(100vw - 32px)); padding: 22px 22px 18px; background: var(--surface); color: var(--text);
+  border: 1px solid var(--border-strong); border-radius: 16px; }
+dialog.bd::backdrop { background: rgba(0,0,0,.6); }
+.bd__title { margin: 0 0 6px; font-size: 22px; font-weight: 800; }
+.bd__lead { margin: 0 0 16px; font-size: 13px; color: var(--text-3); line-height: 1.5; }
+.bd__f { display: grid; gap: 6px; margin-bottom: 12px; font-size: 12px; font-weight: 600; color: var(--text-2); text-transform: uppercase; letter-spacing: .05em; }
+.bd__f select, .bd__f input { width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: 10px;
+  background: var(--bg); color: var(--text); font: 500 16px/1 inherit; text-transform: none; letter-spacing: 0; }
+.bd__in { position: relative; display: block; }
+.bd__in em { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-style: normal; color: var(--text-3); text-transform: none; }
+.bd__err { margin: 0 0 10px; color: var(--low); font-size: 13px; }
+.bd__actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }

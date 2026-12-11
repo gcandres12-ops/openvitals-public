@@ -8,7 +8,7 @@ import json, time, os, sys, subprocess, threading, uuid
 import config
 import datetime as dt
 from flask import Flask, jsonify, request, send_from_directory
-import alerts, db, learn, metrics, scores, sleep, stress
+import alerts, db, energy, learn, metrics, scores, sleep, stress
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 STATIC = os.path.join(HERE, "static")
@@ -536,6 +536,27 @@ def delete_workout(workout_id):
         c.execute("DELETE FROM workout_zones WHERE workout_id=?", (workout_id,))
         c.commit()
         return jsonify({"deleted": workout_id})
+    finally:
+        c.close()
+
+
+@app.route("/api/body", methods=["POST"])
+def body():
+    """Your body data for the calorie estimate (energy.py): sex, weight_kg, height_cm, birth_year.
+    Stored here only (cloud_sync sends just the first name)."""
+    if request.headers.get("X-Vitals") != "1":           # only the app's own page, not a cross-site form
+        return jsonify({"error": "forbidden"}), 403
+    data = request.get_json(silent=True) or {}
+    c = db.connect()
+    try:
+        for k in ("sex", "weight_kg", "height_cm", "birth_year"):
+            if k in data and str(data[k]).strip():
+                try:
+                    energy.set_profile(c, k, data[k])
+                except ValueError as ex:
+                    return jsonify({"error": str(ex)}), 400
+        _, missing = energy.profile(c)
+        return jsonify({"ok": not missing, "missing": missing})
     finally:
         c.close()
 
