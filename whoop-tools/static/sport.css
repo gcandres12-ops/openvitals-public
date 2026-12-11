@@ -882,3 +882,15 @@ button[aria-busy="true"]::after {
 canvas:not([style]) { background: var(--surface-2); border-radius: 8px; animation: pulse 1.4s ease-in-out 6; }
 @media (prefers-reduced-motion: reduce) { canvas:not([style]) { animation: none; } }
 @media (max-width: 760px) { .side__theme, .side__device { border-color: transparent; } }   /* the phone's top bar stays bare */
+
+/* "How this works": long explanations folded under a line you tap (stress card) */
+.fold { margin-top: 12px; }
+.fold > summary { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; cursor: pointer; list-style: none;
+  font-size: 0.8125rem; font-weight: 600; color: var(--text-2); }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::after { content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg); transition: transform 150ms; }
+.fold[open] > summary::after { transform: translateY(1px) rotate(-135deg); }
+@media (hover: hover) { .fold > summary:hover { color: var(--text); } }
+.fold > .fine { margin-top: 0; }
+.tile__sub { text-wrap: pretty; }

@@ -62,7 +62,10 @@
       const s = new Date(w.start), mins = w.secs ? Math.round(w.secs / 60) : null;
       const km = w.distance_m ? `${fmt(w.distance_m / 1000, 1)} km` : "";
       const dur = mins ? (mins >= 60 ? `${Math.floor(mins / 60)} h ${mins % 60} min` : `${mins} min`) : "";
-      return `<li class="act" data-sport="${esc(w.sport_name)}"><span class="act__dot" aria-hidden="true"></span>
+      // WHOOP says "running"/"cycling", Strava "Run"/"Ride": one key for the dot's colour
+      const sp = String(w.sport_name || "").toLowerCase();
+      const kind = /run|jog|trail/.test(sp) ? "running" : /ride|cycl|bik/.test(sp) ? "cycling" : sp;
+      return `<li class="act" data-sport="${esc(kind)}"><span class="act__dot" aria-hidden="true"></span>
         <span class="act__main"><span class="act__name">${esc(w.name || SPORT[w.sport_name] || w.sport_name)}</span><span class="act__when">${tShort.format(s)} · ${[dur, km].filter(Boolean).join(" · ")}</span></span>
         <span class="act__strain" title="Strain built up during this workout, estimated from heart rate"><b>${w.strain == null ? "—" : fmt(w.strain, 1)}</b><small>strain</small></span></li>`;
     }).join("") : `<li class="act act--empty">No workouts yet today</li>`;
@@ -74,7 +77,7 @@
   function renderVitals(V) {
     const el = $("#home-vitals");
     if (!el || !V) return;
-    const vs = (v, u, unit, d = 0) => (v == null || u == null ? (V.usual_nights != null && u == null && v != null ? `Learning your usual · ${V.usual_nights} of 3 nights` : "") :
+    const vs = (v, u, unit, d = 0) => (v == null || u == null ? (V.usual_nights != null && u == null && v != null ? `Learning your usual · ${V.usual_nights}\u00a0of\u00a03\u00a0nights` : "") :
       `${v - u >= 0 ? "+" : "−"}${fmt(Math.abs(v - u), d)} ${unit} vs usual ${fmt(u, d)}`);
     const sk = V.skin_temp;
     const row = (label, value, unit, sub, state) => `<div class="vital5"${state ? ` data-state="${state}"` : ""}><dt>${label}</dt>
@@ -84,7 +87,7 @@
       row("HRV", fmt(V.hrv.value), "ms", vs(V.hrv.value, V.hrv.usual, "ms")),
       row("Respiratory rate", fmt(V.resp_rate.value, 1), "rpm", V.resp_rate.value == null ? V.resp_rate.why : "breaths a minute asleep"),
       row("Skin temperature", sk?.dev_c == null ? "—" : `${sk.dev_c >= 0 ? "+" : "−"}${fmt(Math.abs(sk.dev_c), 1)}`, "°C",
-        !sk ? "No night recorded" : sk.status === "ok" ? "vs your usual (approximate)" : sk.status === "learning" ? `Learning your usual · ${sk.nights} of 3 nights` : "Too little worn time asleep"),
+        !sk ? "No night recorded" : sk.status === "ok" ? "vs your usual (approximate)" : sk.status === "learning" ? `Learning your usual · ${sk.nights}\u00a0of\u00a03\u00a0nights` : "Too little worn time asleep"),
       row("Blood oxygen", "—", "%", V.spo2.why, "na"),
       calRow(V.calories),
     ].join("");
