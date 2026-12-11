@@ -220,6 +220,113 @@ def _run_sync():
             SYNC["finished"] = time.time()
 
 
+# ───────── Resync asked for from the phone site ─────────
+# The phone can't reach the strap. Its Resync button leaves a request in D1 (meta "sync_request");
+# this checks for one every CLOUD_POLL_S, runs the same resync as the button here, pushes the new
+# data to D1 and answers in meta "sync_result" with the request's id (see cloudResync in the worker).
+CLOUD_POLL_S = 20
+CLOUD_REQ_MAX_AGE_S = 10 * 60          # older requests were given up on by the phone
+
+
+def _cloud_meta(d1, key, value=None):
+    if value is not None:
+        v = json.dumps(value).replace("'", "''")
+        d1.q(f"INSERT OR REPLACE INTO meta (key, value) VALUES ('{key}', '{v}')")
+        return None
+    r = d1.q(f"SELECT value FROM meta WHERE key = '{key}'")
+    rows = (r.get("result") or [{}])[0].get("results") or []
+    try:
+        return json.loads(rows[0]["value"]) if rows and rows[0].get("value") else None
+    except ValueError:
+        return None
+
+
+def cloud_resync_once(d1, run_sync=None, push=None, now=None):
+    """Handle one phone request if there is a new one. Returns its id, or None."""
+    now = now or time.time()
+    ask = _cloud_meta(d1, "sync_request")
+    if not ask or not ask.get("id"):
+        return None
+    c = db.connect()
+    try:
+        if db.get_state(c, "cloud_resync_done") == ask["id"]:
+            return None
+        db.set_state(c, "cloud_resync_done", ask["id"]); c.commit()   # never run one request twice
+    finally:
+        c.close()
+    if now - ask.get("ts", 0) / 1000 > CLOUD_REQ_MAX_AGE_S:
+        return None
+    _cloud_meta(d1, "sync_result", {"id": None, "picked": ask["id"]})
+    ok, log = (run_sync or _local_resync)()
+    pushed = (push or _push_to_cloud)()
+    if not pushed:
+        ok, log = False, log + ["The strap was read, but sending to the phone failed."]
+    _cloud_meta(d1, "sync_result", {"id": ask["id"], "ok": ok, "log": phone_log(log), "finished": time.time()})
+    return ask["id"]
+
+
+def phone_log(log):
+    """The resync log in a few plain lines for the phone: what happened to the strap and Strava,
+    and any error. Nothing else leaves the Mac (no file paths, no firmware counters)."""
+    import re
+    out = []
+    for line in log:
+        m = re.search(r"drained (\d+)", line)
+        if m:
+            out.append(f"Strap read: {m.group(1)} stored records.")
+        elif "held by daemon" in line:
+            out.append("Strap read by the always-on reader.")
+        elif "not in range" in line or "not reachable" in line:
+            out.append("Strap not in range of the Mac.")
+        elif line.startswith("Strava sync complete"):
+            out.append("Strava checked.")             # its count is the recent window, not new ones
+        elif line.lower().startswith("error") or "failed" in line.lower():
+            out.append(re.sub(r"(/[^\s/]+)+/?", "…", line)[:160])
+    return list(dict.fromkeys(out))[-6:]
+
+
+def _local_resync():
+    """The same resync as this dashboard's button; waits for one already running."""
+    with _sync_lock:
+        start = not SYNC["running"]
+        if start:
+            SYNC.update(running=True, started=time.time(), finished=None, ok=None, log=[])
+    if start:
+        _run_sync()
+    while True:
+        with _sync_lock:
+            if not SYNC["running"]:
+                return bool(SYNC["ok"]), list(SYNC["log"])
+        time.sleep(1)
+
+
+def _push_to_cloud():
+    env = dict(os.environ, WHOOP_DB=db.DB_PATH, PYTHONUNBUFFERED="1")
+    try:
+        return subprocess.run([sys.executable, "cloud_sync.py"], cwd=WHOOP_HOME, env=env,
+                              capture_output=True, text=True, timeout=300).returncode == 0
+    except subprocess.TimeoutExpired:
+        return False
+
+
+def _cloud_resync_watch():
+    import cloud_sync
+    d1 = None
+    while True:
+        try:
+            if d1 is None:
+                e = cloud_sync.env()
+                if not e.get("CF_API_TOKEN") or not e.get("CF_D1_DATABASE_ID"):
+                    return                                   # no phone site set up
+                d1 = cloud_sync.D1(e["CF_API_TOKEN"], e.get("CF_ACCOUNT_ID") or cloud_sync.discover_account(e["CF_API_TOKEN"]),
+                                   e["CF_D1_DATABASE_ID"])
+            cloud_resync_once(d1)
+        except Exception as ex:  # noqa: BLE001 - offline, D1 limit…: try again later
+            print(f"phone resync check: {ex}", file=sys.stderr)
+            time.sleep(120)
+        time.sleep(CLOUD_POLL_S)
+
+
 @app.route("/api/sync", methods=["GET", "POST"])
 def resync():
     if request.method == "POST":
@@ -499,4 +606,6 @@ def index():
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 8787))
     print(f"Dashboard: http://localhost:{port}")
+    if not DEMO:
+        threading.Thread(target=_cloud_resync_watch, daemon=True).start()
     app.run(host="127.0.0.1", port=port, debug=False)

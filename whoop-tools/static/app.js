@@ -1342,12 +1342,13 @@
       if (s.running) {
         const last = log.at(-1) || "Starting…";
         setSyncUI("running", last.length > 64 ? last.slice(0, 64) + "…" : last);
-        return setTimeout(() => pollSync(before), 1500);
+        return setTimeout(() => pollSync(before), DATA?.cloud ? 3000 : 1500);
       }
       await load();
       const after = DATA?.recovery[0]?.created_at;
       const strap = log.find((l) => /drained|not in range|not reachable|holds the strap/.test(l));
       const fresh = after && after !== before;
+      if (DATA?.cloud) return setSyncUI("idle", s.ok === false ? (log.at(-1) || "Your Mac couldn't finish the sync.") : `Synced from your Mac. ${log.join(" ")}`.trim(), s.ok === false ? "warn" : "ok");
       setSyncUI("idle",
         (fresh ? "New WHOOP scores pulled. " : "WHOOP has no newer scores. ") + (strap ? strap.replace(/^strap /, "Strap ") : ""),
         s.ok === false ? "warn" : fresh ? "ok" : "warn");
@@ -1380,13 +1381,9 @@
     renderDevice(DATA);
     renderRanged();
     document.querySelectorAll("[data-resync]").forEach((b) => {
-      b.disabled = !!DATA.demo || !!DATA.cloud;
-      if (DATA.cloud) {
-        const l = b.querySelector("[data-resync-label]");
-        if (l) l.textContent = "Syncs from your Mac";
-        b.setAttribute("aria-label", "Syncs automatically from your Mac");
-      }
-      b.title = DATA.demo ? "Disabled on the demo database" : "Drain the strap, stream live HR, pull any new WHOOP scores";
+      b.disabled = !!DATA.demo;
+      // on the phone site the button asks the Mac to resync (cloudResync in worker/src/index.js)
+      b.title = DATA.demo ? "Disabled on the demo database" : DATA.cloud ? "Ask your Mac to read the strap now and send the new data here" : "Drain the strap, stream live HR, pull any new WHOOP scores";
     });
   }
 

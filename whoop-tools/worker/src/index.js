@@ -471,6 +471,33 @@ async function live(env) {
 
 // Home screen and training load: the Mac computes them (home.py, training.py) and cloud_sync.py
 // pushes them as JSON into meta every few minutes. Home's live heart rate is refreshed here.
+// ───────── Resync from the phone ─────────
+// The phone can't reach the strap, so a resync is a request left in D1 (meta "sync_request").
+// The dashboard on the Mac checks for it every 20 s, runs the same resync as its own button,
+// pushes the new data and answers in meta "sync_result" with the same id.
+const SYNC_WAIT_MS = 10 * 60 * 1000;   // a Mac that hasn't answered by then is asleep or offline
+async function cloudResync(env, req) {
+  await ensureSchema(env);
+  const read = async (k) => { const r = await env.DB.prepare("SELECT value FROM meta WHERE key=?").bind(k).first(); try { return r?.value ? JSON.parse(r.value) : null; } catch { return null; } };
+  const [ask, res] = await Promise.all([read("sync_request"), read("sync_result")]);
+  const waiting = ask && (!res || res.id !== ask.id) && Date.now() - ask.ts < SYNC_WAIT_MS;
+  if (req.method === "POST") {
+    // a custom header means the browser must preflight, so another site can't press this
+    if (req.headers.get("x-vitals") !== "1") return [{ error: "missing header" }, 403];
+    if (waiting) return [{ running: true, cloud: true, log: [res?.id === ask.id && res.log?.length ? res.log.at(-1) : "Waiting for your Mac…"] }, 409];
+    const id = String(Date.now());
+    await env.DB.prepare("INSERT OR REPLACE INTO meta (key, value) VALUES ('sync_request', ?)").bind(JSON.stringify({ id, ts: Date.now() })).run();
+    return [{ running: true, cloud: true, log: ["Asked your Mac to resync…"] }, 202];
+  }
+  if (waiting) {
+    const picked = res?.picked === ask.id;
+    return [{ running: true, cloud: true, log: [picked ? "Your Mac is syncing the strap…" : "Waiting for your Mac to pick it up…"] }, 200];
+  }
+  if (ask && (!res || res.id !== ask.id))
+    return [{ running: false, ok: false, cloud: true, log: ["Your Mac didn't answer. Is it awake, online and the dashboard running?"] }, 200];
+  return [{ running: false, ok: res ? res.ok : null, cloud: true, log: res?.log || [], finished: res?.finished || null }, 200];
+}
+
 async function snapshot(env, key, withLive) {
   await ensureSchema(env);
   const r = await env.DB.prepare("SELECT value FROM meta WHERE key=?").bind(key).first();
@@ -553,10 +580,7 @@ export default {
       const snap = await snapshot(env, path === "/api/home" ? "home_json" : "training_json", path === "/api/home");
       return json(snap, snap.error ? 404 : 200);
     }
-    if (path === "/api/sync") {
-      if (req.method === "POST") return json({ error: "The phone can't reach your strap. Your Mac syncs every few minutes; open the dashboard on the Mac to resync now." }, 409);
-      return json({ running: false, ok: null, log: [], cloud: true });
-    }
+    if (path === "/api/sync") return json(...(await cloudResync(env, req)));
     if (path === "/" || path === "/index.html") {
       const page = await env.ASSETS.fetch(new Request(new URL("/", url), { headers: req.headers }));
       return new Response(page.body, { status: page.status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
