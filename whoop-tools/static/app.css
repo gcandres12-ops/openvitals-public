@@ -940,3 +940,36 @@ dialog::backdrop { background: rgba(0,0,0,0.6); }
 .btn-sm { font-size: 0.75rem; padding: 2px 8px; height: 26px; }
 .btn-danger { color: var(--low, #ff4f7b); border-color: var(--low, #ff4f7b); }
 .small { font-size: 0.75rem; }
+
+/* ───────── Day view: tap a Home graph for midnight to now (dayview.js) ───────── */
+.dv-host { position: relative; cursor: zoom-in; }
+.dv-open { position: absolute; top: 4px; right: 4px; z-index: 2; width: 32px; height: 32px; display: grid; place-items: center;
+  border: 1px solid var(--border); border-radius: 8px; background: color-mix(in srgb, var(--surface) 85%, transparent); color: var(--text-2);
+  cursor: pointer; opacity: .7; transition: opacity .15s, color .15s, transform .15s; }
+.dv-open svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.dv-host:hover .dv-open, .dv-open:focus-visible { opacity: 1; color: var(--text); }
+.dv-open:active { transform: scale(.94); }
+dialog.dv { width: min(1100px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px); padding: 22px 24px 18px;
+  background: var(--surface); color: var(--text); border: 1px solid var(--border-strong); border-radius: 16px; }
+dialog.dv::backdrop { background: rgba(0,0,0,.6); }
+.dv__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.dv__eyebrow { margin: 0; font: 600 11px/1.4 var(--mono, monospace); letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); }
+.dv__title { margin: 2px 0 0; font-size: 26px; font-weight: 800; letter-spacing: -.01em; }
+.dv__close { width: 40px; height: 40px; display: grid; place-items: center; border: 1px solid var(--border); border-radius: 10px;
+  background: transparent; color: var(--text-2); cursor: pointer; }
+.dv__close:hover { color: var(--text); border-color: var(--border-strong); }
+.dv__close svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.dv__stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 16px 0 12px; }
+.dv__stats div { padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; }
+.dv__stats dt { font-size: 11px; color: var(--text-3); text-transform: uppercase; letter-spacing: .06em; }
+.dv__stats dd { margin: 2px 0 0; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dv__stats dd small { margin-left: 4px; font-size: 12px; font-weight: 500; color: var(--text-3); }
+.dv__chart { position: relative; height: min(52vh, 440px); }
+.dv__note { margin: 10px 0 0; font-size: 12.5px; color: var(--text-3); }
+@media (max-width: 760px) {
+  dialog.dv { width: 100vw; height: 100dvh; max-height: none; margin: 0; border-radius: 0; border: 0; padding: calc(14px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom)); }
+  .dv__stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .dv__stats dd { font-size: 17px; }
+  .dv__chart { height: 56dvh; }
+  .dv__title { font-size: 22px; }
+}
