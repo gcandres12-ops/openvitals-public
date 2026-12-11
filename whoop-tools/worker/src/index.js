@@ -356,7 +356,7 @@ async function summary(env, url) {
   // how you slept (sleep.py on the Mac); the table appears with the first push that has a night
   let nights = [];
   try {
-    nights = (await DB.prepare("SELECT date,onset,wake,asleep_s,awake_s,wakeups,rhr,hrv,usual_s,status,headline,detail,segments FROM sleep_night ORDER BY date DESC LIMIT 30").all()).results;
+    nights = (await DB.prepare("SELECT date,onset,wake,asleep_s,awake_s,wakeups,rhr,hrv,usual_s,status,headline,detail,segments,trace FROM sleep_night ORDER BY date DESC LIMIT 30").all()).results;
   } catch { /* not pushed yet */ }
   let counts = {};
   try { counts = JSON.parse(m.local_counts || "{}"); } catch { /* ignore */ }

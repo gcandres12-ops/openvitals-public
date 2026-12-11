@@ -973,3 +973,28 @@ dialog.dv::backdrop { background: rgba(0,0,0,.6); }
   .dv__chart { height: 56dvh; }
   .dv__title { font-size: 22px; }
 }
+
+/* ───────── Sleep: stages with heart rate on top (sleep.js hypno) ───────── */
+:root { --st-awake: #f2b84b; --st-rem: #5ec8e8; --st-light: #6f8fe0; --st-deep: #2f4bb3; }
+:root[data-theme="light"] { --st-awake: #d18f12; --st-rem: #1a9cc2; --st-light: #6b8be0; --st-deep: #24398f; }
+.hy__key { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 14px; }
+.hy__chip { display: inline-flex; align-items: baseline; gap: 8px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--border); border-radius: 10px;
+  background: transparent; color: var(--text); cursor: pointer; font: inherit; transition: border-color .15s, background .15s, opacity .15s; }
+.hy__chip:hover { border-color: var(--border-strong); }
+.hy__chip[aria-pressed="true"] { border-color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); }
+.hy__chip--hr[aria-pressed="false"] { opacity: .55; }
+.hy__sw { width: 10px; height: 10px; border-radius: 3px; background: var(--c); align-self: center; }
+.hy__ln { width: 14px; height: 2px; border-radius: 2px; background: var(--c); align-self: center; }
+.hy__nm { font-size: 12px; font-weight: 600; color: var(--text-2); text-transform: uppercase; letter-spacing: .05em; }
+.hy__v { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hy__p { font-size: 12px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.hy__chart { position: relative; height: 320px; cursor: crosshair; touch-action: pan-y; }
+.hy__note { margin: 10px 0 0; font-size: 12px; line-height: 1.5; color: var(--text-3); max-width: 90ch; }
+@media (max-width: 760px) {
+  .hy__chart { height: 280px; }
+  .hy__chip { flex: 1 1 calc(50% - 8px); padding: 8px 10px; flex-wrap: wrap; row-gap: 2px; }
+  .hy__nm { flex: 1 1 auto; }
+  .hy__v { flex-basis: 100%; font-size: 17px; }
+  .hy__chip--hr .hy__nm { flex: 0 1 auto; }
+  .hy__chip--hr { flex-basis: 100%; }
+}

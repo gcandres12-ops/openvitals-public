@@ -53,8 +53,20 @@ WEIGHTS = (106, 54, 58, 76, 230, 74, 67)  # Cole-Kripke, minutes m-4 .. m+2
 SCHEMA = """CREATE TABLE IF NOT EXISTS sleep_night (
   date TEXT PRIMARY KEY, onset REAL, wake REAL, asleep_s REAL, awake_s REAL, wakeups INTEGER,
   rhr REAL, hrv REAL, usual_s REAL, status TEXT, headline TEXT, detail TEXT, segments TEXT,
-  computed_at REAL)"""
-COLS = "date,onset,wake,asleep_s,awake_s,wakeups,rhr,hrv,usual_s,status,headline,detail,segments,computed_at"
+  computed_at REAL, trace TEXT)"""
+COLS = "date,onset,wake,asleep_s,awake_s,wakeups,rhr,hrv,usual_s,status,headline,detail,segments,computed_at,trace"
+
+# Sleep stages, ESTIMATED. The strap has no brain signal (EEG), so light / deep / REM can only be
+# guessed from heart rate, how steady it is, and movement, the way consumer wearables do it:
+#   deep  = still, heart rate among the night's lowest and steady from beat to beat
+#   REM   = still (the body is limp in REM) but heart rate up and irregular; not in the first hour
+#   light = the rest of the time asleep
+# Proportions are set per night from its own percentiles. Not validated against a sleep lab:
+# the app labels it as an estimate. Asleep / awake (above) is the validated part.
+STAGE_EPOCH = 5       # minutes per staged block
+REM_LATENCY = 60      # no REM this soon after falling asleep
+LOCAL = 45            # heart rate is compared with the median of this many minutes either side
+DEEP_SHARE, REM_SHARE = 0.18, 0.22   # of staged time: about what adult nights show in a sleep lab
 
 
 def _runs(states):
@@ -183,6 +195,75 @@ def words(night):
     return head, f"Fell asleep at {clock(night['onset'])}, up at {clock(night['wake'])}, {woke}."
 
 
+def _pct(vals, q):
+    v = sorted(x for x in vals if x is not None)
+    return v[min(len(v) - 1, int(q * len(v)))] if v else None
+
+
+def stages(c, a, st, move, onset_i, wake_i):
+    """Per-minute stage letters for [a + i*60]: w awake, l light, d deep, r rem, - no data (estimate)."""
+    n = len(st)
+    # outside the night (before falling asleep, after waking) still minutes are still awake
+    out = ["-" if s is None else "l" if s == "s" and onset_i <= i < wake_i else "w" for i, s in enumerate(st)]
+    # beat-to-beat steadiness: the spread of the 1 Hz heart rate in each minute
+    sec = [[] for _ in range(n)]
+    for r in c.execute("SELECT ts, hr FROM ble_hr WHERE ts >= ? AND ts < ? AND hr > 0", (a, a + n * 60)):
+        i = int((r["ts"] - a) // 60)
+        if 0 <= i < n:
+            sec[i].append(r["hr"])
+    ep = []                                  # (first minute, hr, spread, movement) per asleep epoch
+    for e in range(onset_i, wake_i, STAGE_EPOCH):
+        idx = [i for i in range(e, min(e + STAGE_EPOCH, wake_i)) if st[i] == "s"]
+        beats = [h for i in idx for h in sec[i]]
+        if len(idx) < 3 or len(beats) < 60:
+            continue
+        mv = [move[i] for i in idx if move[i] is not None]
+        ep.append((e, statistics.median(beats), statistics.pstdev(beats), sum(mv) / len(mv) if mv else 0.0))
+    if len(ep) < 6:
+        return out
+    # Heart rate falls through the night, so each block is compared with the hour around it,
+    # then blocks are ranked: low and steady scores toward deep, high and irregular toward REM.
+    rel = []
+    for e, h, sd, mv in ep:
+        near = [x[1] for x in ep if abs(x[0] - e) <= LOCAL]
+        rel.append(h - statistics.median(near))
+    def rank(vals):
+        order = sorted(range(len(vals)), key=lambda k: vals[k])
+        r = [0.0] * len(vals)
+        for pos, k in enumerate(order):
+            r[k] = pos / max(1, len(vals) - 1)
+        return r
+    rz, rs = rank(rel), rank([x[2] for x in ep])
+    deep_score = [2 - a - b for a, b in zip(rz, rs)]
+    rem_score = [a + b for a, b in zip(rz, rs)]
+    lab = ["l"] * len(ep)
+    for k in sorted(range(len(ep)), key=lambda k: -deep_score[k])[:round(DEEP_SHARE * len(ep))]:
+        if ep[k][3] < STILL / 2:
+            lab[k] = "d"
+    cand = [k for k in range(len(ep)) if ep[k][0] - onset_i >= REM_LATENCY and lab[k] == "l" and ep[k][3] < STILL]
+    for k in sorted(cand, key=lambda k: -rem_score[k])[:round(REM_SHARE * len(ep))]:
+        lab[k] = "r"
+    # a lone 5-minute block takes the stage around it (stages last longer than that)
+    for k in range(1, len(lab) - 1):
+        if lab[k - 1] == lab[k + 1] != lab[k] and ep[k + 1][0] - ep[k - 1][0] <= 2 * STAGE_EPOCH:
+            lab[k] = lab[k - 1]
+    for (e, *_), L in zip(ep, lab):
+        for i in range(e, min(e + STAGE_EPOCH, wake_i)):
+            if st[i] == "s":
+                out[i] = L
+    return out
+
+
+def trace(c, a, st, move, hr, i, j):
+    """What the app draws for the night: per minute from 30 minutes before falling asleep to 30
+    after waking, heart rate (median, bpm) and the stage letter. Compact JSON."""
+    lo, hi = max(0, i - 30), min(len(st), j + 30)
+    letters = stages(c, a, st, move, i, j)
+    return json.dumps({"t0": a + lo * 60, "step": 60,
+                       "hr": [None if h is None else round(h) for h in hr[lo:hi]],
+                       "st": "".join(letters[lo:hi])}, separators=(",", ":"))
+
+
 def night(c, morning, now=None):
     """Last night's sleep for the day starting at local midnight `morning`, or None."""
     now = now or time.time()
@@ -219,6 +300,7 @@ def night(c, morning, now=None):
         "asleep_s": inside.count("s") * 60.0, "awake_s": inside.count("a") * 60.0,
         "wakeups": sum(1 for ln in awake_runs if ln >= WAKEUP),
         "rhr": rhr, "hrv": hrv, "status": "done" if done else "ongoing", "segments": json.dumps(segs),
+        "trace": trace(c, a, st, move, hr, i, j),
     }
     n["usual_s"] = usual_s(c, n["date"])
     n["headline"], n["detail"] = words(n)
@@ -231,6 +313,7 @@ def update(c=None, now=None):
     c = c or db.connect()
     try:
         c.execute(SCHEMA)
+        db.add_columns(c, [("sleep_night", "trace", "TEXT")])
         now = now or time.time()
         out = []
         for offset in (-1, 0, 1):
@@ -259,6 +342,7 @@ def update(c=None, now=None):
 
 def recent(c, limit=30):
     c.execute(SCHEMA)
+    db.add_columns(c, [("sleep_night", "trace", "TEXT")])
     return [dict(r) for r in c.execute(f"SELECT {COLS} FROM sleep_night ORDER BY date DESC LIMIT ?", (limit,))]
 
 
