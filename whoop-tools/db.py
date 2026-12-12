@@ -194,8 +194,10 @@ if __name__ == "__main__":
 #  - else a Strava ride's "kilojoules": that is the WORK done at the pedals, and with the body about
 #    24% efficient, kJ of work ~ kcal burned (Strava shows it the same way); dividing by 4.184 made
 #    rides look 4 times too small
-#  - else WHOOP's kilojoule, which is energy burned: / 4.184
+#  - else WHOOP's kilojoule, which is energy burned: / 4.184 (also a Strava activity without a power
+#    meter, filled from the strap by scores.fill_manual)
 WORKOUT_KCAL_SQL = ("CASE WHEN (SELECT d.calories FROM strava_detail d WHERE d.workout_id = api_workout.id) > 0 "
                     "THEN (SELECT d.calories FROM strava_detail d WHERE d.workout_id = api_workout.id) "
-                    "WHEN COALESCE(api_workout.source, '') = 'strava' AND api_workout.kilojoule > 0 THEN api_workout.kilojoule "
+                    "WHEN COALESCE(api_workout.source, '') = 'strava' AND api_workout.kilojoule > 0 "
+                    "AND json_extract(api_workout.raw, '$.kilojoules') > 0 THEN api_workout.kilojoule "
                     "WHEN api_workout.kilojoule > 0 THEN api_workout.kilojoule / 4.184 END")

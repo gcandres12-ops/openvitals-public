@@ -59,10 +59,36 @@ class TestManualFill(unittest.TestCase):
         self.assertIsNone(scores.fill_manual(self.c, "manual:w1", now=A + 1200))      # still going
         self.assertIsNone(self.row()[2])
 
-    def test_only_manual_workouts(self):
-        db.upsert(self.c, "api_workout", {"id": "s1", "start": iso(A), "end": iso(A + 1800), "source": "strava"})
+    def test_strava_with_a_heart_rate_sensor_keeps_its_own(self):
+        db.upsert(self.c, "api_workout", {"id": "s1", "start": iso(A), "end": iso(A + 1800), "source": "strava",
+                                          "avg_hr": 140, "raw": json.dumps({"has_heartrate": True, "average_heartrate": 140})})
         self.strap()
         self.assertIsNone(scores.fill_manual(self.c, "s1", now=A + 7200))
+        self.assertEqual(self.c.execute("SELECT avg_hr FROM api_workout WHERE id='s1'").fetchone()[0], 140)
+
+    def test_strava_without_a_sensor_gets_the_strap_and_keeps_power_calories(self):
+        db.upsert(self.c, "api_workout", {"id": "s2", "start": iso(A), "end": iso(A + 1800), "source": "strava",
+                                          "kilojoule": 5000.0, "raw": json.dumps({"has_heartrate": False, "kilojoules": 1200.0})})
+        self.strap(hr=140)
+        got = scores.fill_manual(self.c, "s2", now=A + 7200)
+        self.assertEqual(got["avg_hr"], 140)
+        self.assertGreater(got["strain"], 0)
+        self.assertEqual(self.c.execute("SELECT kilojoule FROM api_workout WHERE id='s2'").fetchone()[0], 5000.0)
+
+    def test_strava_without_power_reads_strap_energy_as_energy(self):
+        # filled from the strap, the kilojoule is energy burned: shown / 4.184, not as pedal work
+        db.upsert(self.c, "api_workout", {"id": "s3", "source": "strava", "kilojoule": 4184.0,
+                                          "raw": json.dumps({"has_heartrate": False})})
+        kcal = self.c.execute(f"SELECT {db.WORKOUT_KCAL_SQL} FROM api_workout WHERE id='s3'").fetchone()[0]
+        self.assertAlmostEqual(kcal, 1000.0)
+        db.upsert(self.c, "api_workout", {"id": "s4", "source": "strava", "kilojoule": 1200.0,
+                                          "raw": json.dumps({"kilojoules": 1200.0})})
+        self.assertEqual(self.c.execute(f"SELECT {db.WORKOUT_KCAL_SQL} FROM api_workout WHERE id='s4'").fetchone()[0], 1200.0)
+
+    def test_other_sources_are_left_alone(self):
+        db.upsert(self.c, "api_workout", {"id": "w9", "start": iso(A), "end": iso(A + 1800), "source": "whoop"})
+        self.strap()
+        self.assertIsNone(scores.fill_manual(self.c, "w9", now=A + 7200))
 
 
 class TestLocalTime(unittest.TestCase):

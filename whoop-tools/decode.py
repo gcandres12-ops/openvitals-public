@@ -86,6 +86,12 @@ TEMP_OK = (100, 500)  # raw skin temperature counts outside this are not a readi
 COLD_RAW = 250        # raw counts, about 25 C
 COLD_MIN = 10         # minutes in a row
 COLD_LEAD_S = 180     # the strap takes a few minutes to cool after it comes off: count them too
+# Cold alone is not enough: outdoors in wind (a ride, 12 Dec 2026) the worn strap sat at 207-260 raw
+# for an hour while moving all the time and reading a smooth 113-142 bpm. Off the wrist it lies
+# still: median movement 0.008 over the 11 off hours on 10 Dec, against 0.07-1.05 on the cold
+# stretches of two rides and a swim. A cold stretch that moves is worn.
+OFF_STILL = 0.03      # median movement per minute (motion_min, g per one-second step) below this: still
+OFF_STILL_MIN = 5     # minutes of movement data needed to tell; with fewer, cold alone decides
 MAX_STEP = 20         # the counter adds up to ~13 at once (it credits a walk once it is sure); more is a jump
 
 
@@ -179,7 +185,7 @@ def mark_cold(c, since=None):
                 runs.append(cur)
         else:
             cur = None
-    spans = [(a - COLD_LEAD_S, b + 60) for a, b in runs if (b - a) / 60 + 1 >= COLD_MIN]
+    spans = [(a - COLD_LEAD_S, b + 60) for a, b in runs if (b - a) / 60 + 1 >= COLD_MIN and not moving(c, a, b + 60)]
     dropped = 0
     for a, b in spans:
         # one row per stretch: fold in any stored stretch it overlaps (an ongoing one seen again)
@@ -192,6 +198,13 @@ def mark_cold(c, since=None):
         q = json.loads(db.get_state(c, "cloud_hr_drop") or "[]")
         _put(c, "cloud_hr_drop", json.dumps(_merge(q + [[a, b] for a, b in spans])))
     return dropped
+
+
+def moving(c, a, b):
+    """True when the strap moved like a worn one over [a, b) (see OFF_STILL)."""
+    mv = sorted(r[0] for r in c.execute("SELECT move_sum * 1.0 / n FROM motion_min WHERE minute >= ? AND minute < ? AND n > 0",
+                                         (a, b)))
+    return len(mv) >= OFF_STILL_MIN and mv[len(mv) // 2] >= OFF_STILL
 
 
 def cold_spans(c, a, b):
@@ -487,8 +500,6 @@ def backfill_history(c, rows):
     by_second, accel = {}, {}
     recs = [p for p in map(_strap_rec, rows) if p]
     add_strap(c, recs)
-    if recs:
-        mark_cold(c, since=min(p["ts"] for p in recs) - 3600)
     for inner in rows:
         if inner and inner[0] == whoop.T_HISTORICAL and len(inner) > 1 and inner[1] == HR_RECORD_VERSION:
             p = whoop.parse_historical(inner)
@@ -508,6 +519,10 @@ def backfill_history(c, rows):
     # cloud_sync pushes heart rate newer than its watermark; rows filled in behind it are
     # queued so it pushes exactly those (pulling the watermark back re-sent everything newer,
     # 70-85 thousand rows a run while the strap replayed 2025).
+    # movement first: the off-wrist check below tells a cold worn strap by it
+    add_motion(c, accel)
+    if recs:
+        mark_cold(c, since=min(p["ts"] for p in recs) - 3600)
     mark = float(db.get_state(c, "cloud_hr_ts") or 0)
     late = []
     off = cold_spans(c, min(by_second), max(by_second) + 1) if by_second else []
@@ -525,7 +540,6 @@ def backfill_history(c, rows):
             if mark and ts + 0.5 * i <= mark:
                 late.append((ts + 0.5 * i,))
     c.executemany("INSERT OR IGNORE INTO cloud_hr_pending(ts) VALUES(?)", late)
-    add_motion(c, accel)
     if newest_ts is not None:
         # how far the strap's stored history has been read: Telegram waits for last night to be
         # in before it sends the morning message (a replay of old records doesn't move it back)

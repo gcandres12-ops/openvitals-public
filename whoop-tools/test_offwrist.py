@@ -41,6 +41,13 @@ class TestOffWrist(unittest.TestCase):
         self.assertEqual(self.c.execute("SELECT COUNT(*) FROM ble_hr").fetchone()[0], 100 * 30)   # worn time kept
         self.assertEqual(json.loads(db.get_state(self.c, "cloud_hr_drop")), [[off[0]["start"], off[0]["end"]]])
 
+    def test_cold_but_moving_is_worn(self):
+        # a ride in the wind: the strap reads cold for an hour but moves all the time
+        self.minutes(0, 60, 220, move=0.1)
+        self.assertEqual(decode.mark_cold(self.c), 0)
+        self.assertEqual(self.c.execute("SELECT COUNT(*) FROM offwrist").fetchone()[0], 0)
+        self.assertEqual(self.c.execute("SELECT COUNT(*) FROM ble_hr").fetchone()[0], 60 * 30)
+
     def test_short_cool_spell_is_left_alone(self):
         self.minutes(0, 8, 240)                   # 8 minutes cool: not enough
         self.minutes(8, 60, 320)

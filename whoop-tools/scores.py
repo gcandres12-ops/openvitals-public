@@ -606,7 +606,8 @@ def fill_manual(c, wid, now=None):
     rate you typed in is kept. Nothing is filled while the workout is still going or when under
     half of it has heart rate. Returns what was stored, or None."""
     now = now or time.time()
-    r = c.execute("SELECT start, end, raw FROM api_workout WHERE id=? AND source='manual'", (wid,)).fetchone()
+    r = c.execute("SELECT start, end, raw, source, kilojoule FROM api_workout WHERE id=? AND source IN ('manual','strava')",
+                  (wid,)).fetchone()
     if not r or not r[0] or not r[1]:
         return None
     a, b = _parse_iso(r[0]), _parse_iso(r[1])
@@ -616,6 +617,13 @@ def fill_manual(c, wid, now=None):
         raw = json.loads(r[2] or "{}")
     except ValueError:
         raw = {}
+    strava = r[3] == "strava"
+    # A Strava activity recorded with a heart-rate sensor keeps Strava's own numbers and zones; one
+    # recorded without (a ride with only the strap on) is filled from the strap like a manual one.
+    if strava and (raw.get("has_heartrate") or raw.get("average_heartrate")):
+        return None
+    if strava:
+        raw = {}                       # Strava's fields are not things you typed
     ws = workout_strain(c, a, b, now)
     if ws is None:
         return None
@@ -623,6 +631,8 @@ def fill_manual(c, wid, now=None):
     avg = float(raw["avg_hr"]) if typed else ws["avg_hr"]
 
     kj = None
+    # a power meter measured the ride's work: that beats heart rate for calories (strava_sync)
+    power = strava and raw_has_power(c, wid)
     body, _missing = energy.profile(c)
     base = get_model(c, current(c))
     if body and base:
@@ -632,6 +642,8 @@ def fill_manual(c, wid, now=None):
         rest = u.get("rhr") or (u.get("then") or {}).get("rhr") or m.get("rest_default", 50.0)
         e = energy.energy(c, a, b, rest, m["max_hr"], body, energy.age_on(body, date), ENERGY_V1)
         kj = round(e["kcal"] * energy.KJ_PER_KCAL, 1)
+    if power or (strava and kj is None):
+        kj = r[4]
 
     zones = None
     try:
@@ -654,13 +666,23 @@ def fill_manual(c, wid, now=None):
             "recorded_min": ws["recorded_min"], "zones": zones}
 
 
+def raw_has_power(c, wid):
+    """Whether a Strava activity's calories come from a power meter's measured work."""
+    r = c.execute("SELECT raw FROM api_workout WHERE id=?", (wid,)).fetchone()
+    try:
+        return bool(json.loads(r[0] or "{}").get("kilojoules")) if r else False
+    except ValueError:
+        return False
+
+
 def fill_recent_manual(c, now=None, days=3):
-    """fill_manual for every manual workout that ended in the last `days` days: the strap's
-    history can reach the Mac hours after the workout (the reader runs this every 10 minutes)."""
+    """fill_manual for every manual workout, and every Strava activity recorded without a heart-rate
+    sensor, that ended in the last `days` days: the strap's history can reach the Mac hours after
+    the workout (the reader runs this every 10 minutes)."""
     now = now or time.time()
     since = _iso(now - days * 86400)
     n = 0
-    for (wid,) in c.execute("SELECT id FROM api_workout WHERE source='manual' AND end >= ?", (since,)).fetchall():
+    for (wid,) in c.execute("SELECT id FROM api_workout WHERE source IN ('manual','strava') AND end >= ?", (since,)).fetchall():
         if fill_manual(c, wid, now):
             n += 1
     c.commit()
