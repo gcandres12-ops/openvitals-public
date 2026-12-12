@@ -759,6 +759,13 @@ def recovery(c, date, sleep_est, m):
     night = metrics.night_stats(c, morning, window)
     if not night:
         return None
+    if sn and not night.get("suspect") and night.get("resting"):
+        # Keep this finished night as one of "your usual" (learn.usual reads daily_night). Until now
+        # only telegram_report.py wrote these rows, so without it Recovery never left "learning".
+        # The night's own numbers only: a day's feedback, score and call stay as they are.
+        c.execute("INSERT INTO daily_night(date, rhr, hrv, n_rr) VALUES(?,?,?,?) ON CONFLICT(date) DO UPDATE SET "
+                  "rhr=excluded.rhr, hrv=excluded.hrv, n_rr=excluded.n_rr",
+                  (date, night["resting"], night.get("rmssd"), night.get("n_rr")))
     u = learn.usual(c, date)
     ok, why = True, None
     if night.get("suspect"):

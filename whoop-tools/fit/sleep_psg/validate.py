@@ -43,7 +43,7 @@ def score(s):
     """One person, with sleep.py's current constants."""
     a, ep = s["a"], s["epochs"]
     st = sleep.classify(s["move"], s["hr"])
-    found = sleep.find(st)
+    found = sleep.find(st, s["hr"], sleep.night_low(s["move"], s["hr"]))
     sl = [t for t, v in ep if v > 0]
     on, off = sl[0], sl[-1] + 30
     lab_wakeups, run = 0, 0

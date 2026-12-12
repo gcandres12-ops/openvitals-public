@@ -9,7 +9,9 @@ The method is wrist actigraphy, which is how sleep labs score wrist trackers, pl
      night's low. Awake runs of 1-2 minutes inside sleep (turning over) count as sleep.
   3. Asleep runs of 10+ minutes are sleep blocks. Blocks less than 60 minutes apart belong to
      the same sleep, and the night is the group with the most sleep. It starts at its first
-     block of 20+ minutes and ends at the end of its last block.
+     block of 20+ minutes and ends at the end of its last block, or later through a restless end:
+     short sleep runs after it, while the awake gaps are 15 minutes or less and heart rate stays
+     within 15 bpm of the night's low (dozing in bed, not up; see tail).
   4. Inside it, 5+ minutes in a row awake is a wake-up.
 
 How close, checked against a sleep lab (2026-11-19, fit/sleep_psg/): the public PhysioNet
@@ -46,6 +48,8 @@ WAKEUP = 5            # minutes awake in a row that count as waking up
 DONE_AFTER = 30       # minutes of movement data after the last block before the night counts as over
 UP_AFTER = 20         # ...or minutes of live heart rate after it, clearly above the night's low
 UP_HR = 10            # bpm over the night's low that live heart rate must sit at to say "up"
+TAIL_GAP = 15         # a restless end: after the last block, short sleep runs keep the night going while
+TAIL_HR = 15          # each awake gap before them is this short and its heart rate this close to the low
 GAP_FILL = 10         # missing minutes (strap not read) up to this long take the state around them
 EVENING, NOON = -6, 14  # search from 18:00 the evening before to 14:00 on the day you woke
 WEIGHTS = (106, 54, 58, 76, 230, 74, 67)  # Cole-Kripke, minutes m-4 .. m+2
@@ -138,8 +142,34 @@ def classify(move, hr):
     return st
 
 
-def find(st):
-    """(first, last) minute index of the night's sleep, or None."""
+def find(st, hr=None, low=None):
+    """(first, last) minute index of the night's sleep, or None. With `hr` and the night's `low`, the
+    end runs on through a restless end (dozing after the last block: see tail)."""
+    f = _find(st)
+    return tail(st, hr, low, f) if f and hr is not None and low is not None else f
+
+
+def tail(st, hr, low, found):
+    """Carry the night's end through short sleep runs after its last block, while each awake gap
+    before one is at most TAIL_GAP minutes with heart rate within TAIL_HR of the night's low
+    (dozing in bed, not up). Checked on the lab nights (fit/sleep_psg/, 2026-12-12): no night worse,
+    final-wake error 32.7 -> 31.7 min; gaps of 10-20 min score the same there (a lab wakes everyone
+    at lights-on), 15 covers a strap night that was off by an hour (06:05 vs up at about 07:00)."""
+    i, end = found
+    runs = [r for r in _runs(st) if r[1] >= end]
+    n = 0
+    while n + 1 < len(runs):
+        (x, k, ln), (nx, nk, nln) = runs[n], runs[n + 1]
+        if x != "a" or ln > TAIL_GAP or nx != "s" or nln < 2:      # a lone asleep minute is lying still
+            break
+        h = [v for v in hr[k:k + ln] if v is not None]
+        if not h or statistics.median(h) > low + TAIL_HR:
+            break
+        end, n = nk + nln, n + 2
+    return i, end
+
+
+def _find(st):
     blocks = [(i, i + ln) for s, i, ln in _runs(st) if s == "s" and ln >= MIN_BLOCK]
     groups = []
     for b in blocks:
@@ -272,7 +302,7 @@ def night(c, morning, now=None):
         return None
     move, hr = minutes(c, a, b)
     st = classify(move, hr)
-    found = find(st)
+    found = find(st, hr, night_low(move, hr))
     if not found:
         return None
     i, j = found
