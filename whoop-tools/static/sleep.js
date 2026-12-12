@@ -50,7 +50,9 @@
     $("#sn-h").textContent = recent ? "Last night" : "That night";
     $("#sn-date").textContent = `${dDay.format(n.wake * 1000)} · ${tm.format(n.onset * 1000)} – ${tm.format(n.wake * 1000)}`;
     if (n.trace) return hypno(n, host);
-    const segs = n.segs.length ? n.segs : [[n.onset, n.wake, "s"]];
+    // only the night itself, falling asleep to getting up
+    const segs = (n.segs.length ? n.segs : [[n.onset, n.wake, "s"]])
+      .filter(([s, e]) => e > n.onset && s < n.wake).map(([s, e, k]) => [Math.max(s, n.onset), Math.min(e, n.wake), k]);
     const a = segs[0][0], b = segs.at(-1)[1], span = Math.max(1, b - a);
     const strip = segs.map(([s, e, k]) => `<span class="sn__seg" data-k="${k === "s" ? "asleep" : k === "a" ? "awake" : "off"}" style="left:${((s - a) / span * 100).toFixed(2)}%;width:${((e - s) / span * 100).toFixed(2)}%" title="${k === "s" ? "Asleep" : k === "a" ? "Awake" : "Strap off"} ${tm.format(s * 1000)}–${tm.format(e * 1000)}"></span>`).join("");
     const ticks = [];
@@ -104,6 +106,9 @@
     let tr;
     try { tr = JSON.parse(n.trace); } catch { tr = null; }
     if (!tr?.st) return;
+    // only the night itself, falling asleep to getting up: the hour either side isn't drawn
+    const i0 = Math.max(0, Math.round((n.onset - tr.t0) / tr.step)), i1 = Math.min(tr.st.length, Math.round((n.wake - tr.t0) / tr.step));
+    if (i1 > i0) tr = { ...tr, t0: tr.t0 + i0 * tr.step, st: tr.st.slice(i0, i1), hr: tr.hr.slice(i0, i1) };
     const t0 = tr.t0 * 1000, step = tr.step * 1000, L = tr.st.length;
     const at = (i) => t0 + i * step;
     // runs of one stage
