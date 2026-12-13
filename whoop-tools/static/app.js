@@ -1517,6 +1517,8 @@
 (() => {
   const card = document.getElementById("alarm-card");
   if (!card) return;
+  // the busy spinner lives in the main block above (window.vitalsBusy); this block can't see its const
+  const busy = window.vitalsBusy || ((btn, fn) => fn());
   const $a = (id) => document.getElementById(id);
   const when = new Intl.DateTimeFormat(undefined, { weekday: "short", hour: "2-digit", minute: "2-digit" });
   const post = (url, body) => fetch(url, { method: "POST", headers: { "X-Vitals": "1", "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
