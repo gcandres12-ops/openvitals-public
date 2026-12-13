@@ -35,19 +35,20 @@
 </style>
 <link rel="preload" href="/static/funnel-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/static/funnel-display.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/static/app.css?v=51">
-<link rel="stylesheet" href="/static/sport.css?v=51">
+<link rel="stylesheet" href="/static/app.css?v=57">
+<link rel="stylesheet" href="/static/sport.css?v=57">
 <script src="/static/chart.umd.js" defer></script>
-<script src="/static/motion.js?v=51" defer></script>
-<script src="/static/app.js?v=51" defer></script>
-<script src="/static/heart.js?v=51" defer></script>
-<script src="/static/stress.js?v=51" defer></script>
-<script src="/static/training.js?v=51" defer></script>
-<script src="/static/home.js?v=51" defer></script>
-<script src="/static/insights.js?v=51" defer></script>
-<script src="/static/sleep.js?v=51" defer></script>
-<script src="/static/dayview.js?v=51" defer></script>
-<script src="/static/workoutview.js?v=51" defer></script>
+<script src="/static/motion.js?v=57" defer></script>
+<script src="/static/app.js?v=57" defer></script>
+<script src="/static/heart.js?v=57" defer></script>
+<script src="/static/stress.js?v=57" defer></script>
+<script src="/static/training.js?v=57" defer></script>
+<script src="/static/home.js?v=57" defer></script>
+  <script src="/static/bodyage3d.js?v=57" defer></script>
+<script src="/static/insights.js?v=57" defer></script>
+<script src="/static/sleep.js?v=57" defer></script>
+<script src="/static/dayview.js?v=57" defer></script>
+<script src="/static/workoutview.js?v=57" defer></script>
 </head>
 <body>
 <div id="splash" aria-hidden="true"><img src="/static/brand/vitals-v.svg" alt="" width="96" height="96"></div>
@@ -205,6 +206,20 @@
               <div class="chart chart--sm"><canvas id="c-stress" role="img"></canvas></div>
               <details class="fold"><summary>How this works</summary><p class="fine"><span id="stress-base"></span> Heart rate up and HRV down while you sit still, next to your own calm, on a 0–3 scale. Only scored while you're still and awake. Standing up, talking, coffee and stress all read the same here: it shows how activated you are, not why. Not a medical device.</p></details>
             </article>
+        <article class="card home__bodyage" aria-labelledby="ba-h">
+          <header class="card__head"><h2 id="ba-h" class="card__title">Body age</h2><span class="card__stat">Last 4 weeks</span></header>
+          <div class="ba">
+            <div class="ba__main">
+              <div class="ba__orb" id="ba-orb-wrap">
+                <canvas id="ba-orb" aria-hidden="true"></canvas>
+                <p class="ba__num"><span id="ba-num">—</span><small id="ba-unit"></small></p>
+              </div>
+              <p class="ba__sub" id="ba-sub">Working it out</p>
+            </div>
+            <ul class="ba__list" id="ba-list" aria-label="What moves your body age"></ul>
+          </div>
+          <details class="fold"><summary>How this works</summary><p class="fine">Each habit is compared with a typical adult, using how much it changed the risk of dying in large studies. Across adults that risk doubles roughly every 8 years of age, so a habit's effect turns into years: at most 4.5 either way. Resting heart rate: 9% per 10 bpm (Aune 2017). Activity: weekly moderate minutes, vigorous counted double (Arem 2015). Sleep: 6 h 30–8 h 30 asleep (Cappuccio 2010). Sleep regularity: how much your mid-sleep time moves (Windred 2024). Strength: 30+ minutes a week (Momma 2022). Steps and HRV are left out: the strap counts arm movement on a bike or in the water as steps, and its HRV isn't checked against a reference yet. An estimate from population studies, not a medical measure.</p></details>
+        </article>
       </div>
     </section>
 

@@ -73,6 +73,7 @@
     }).join("") : `<li class="act act--empty">No workouts yet today</li>`;
 
     renderVitals(h.vitals);
+    renderBodyAge(h.body_age);
     cheer(h);
   }
 
@@ -113,6 +114,44 @@
     el.querySelector("[data-body]")?.addEventListener("click", openBody);
   }
 
+  // Body age (bodyage.py on the Mac): your age moved by each habit, a bar per factor around zero
+  function renderBodyAge(B) {
+    const num = $("#ba-num"), list = $("#ba-list");
+    if (!num || !list) return;
+    const M = window.vitalsMotion;
+    if (!B) { num.textContent = "—"; $("#ba-sub").textContent = "Not available"; list.innerHTML = ""; return; }
+    if (!B.ready) {
+      num.textContent = "—"; $("#ba-unit").textContent = "";
+      $("#ba-sub").innerHTML = B.age == null
+        ? `<button type="button" class="linkbtn" data-body>Add your year of birth<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6h7M6.5 3l3 3-3 3"/></svg></button> to get one`
+        : esc(B.why || "Learning");
+      $("#ba-sub [data-body]")?.addEventListener("click", openBody);
+    } else {
+      M ? M.setNum(num, fmt(B.body_age, 1), { ms: 1000 }) : (num.textContent = fmt(B.body_age, 1));
+      $("#ba-unit").textContent = "years";
+      const d = B.delta;
+      $("#ba-orb-wrap").dataset.dir = d > 0.05 ? "old" : "young";
+      $("#ba-sub").innerHTML = Math.abs(d) < 0.1 ? `The same as your age, ${fmt(B.age)}`
+        : `<b data-dir="${d < 0 ? "young" : "old"}">${fmt(Math.abs(d), 1)} years ${d < 0 ? "younger" : "older"}</b> than your age, ${fmt(B.age)}`;
+    }
+    const CAP = 4.5;
+    list.innerHTML = (B.factors || []).map((f) => {
+      const y = f.years;
+      const w = y == null ? 0 : Math.min(50, (Math.abs(y) / CAP) * 50);
+      const dir = y == null ? "" : y < -0.05 ? "young" : y > 0.05 ? "old" : "even";
+      const ys = y == null ? "" : Math.abs(y) < 0.05 ? "0.0" : `${y < 0 ? "−" : "+"}${fmt(Math.abs(y), 1)}`;
+      return `<li class="baf"${f.ok ? ` data-dir="${dir}"` : ' data-state="learning"'}>
+        <span class="baf__name">${esc(f.name)}</span>
+        <span class="baf__val">${f.ok ? esc(f.value) : esc("Learning: " + f.learning)}</span>
+        <span class="baf__yrs">${f.ok ? `${ys}<small>y</small>` : ""}</span>
+        <span class="baf__bar" aria-hidden="true"><i style="${y == null ? "" : y < 0 ? `right:50%;width:${w}%` : `left:50%;width:${w}%`}"></i></span>
+        ${f.sub && f.ok ? `<span class="baf__sub">${esc(f.sub)}</span>` : ""}
+      </li>`;
+    }).join("");
+    list.setAttribute("aria-label", "What moves your body age: " + (B.factors || []).map((f) =>
+      `${f.name} ${f.ok ? `${f.value}, ${f.years > 0 ? "plus" : "minus"} ${fmt(Math.abs(f.years), 1)} years` : "still learning"}`).join("; "));
+  }
+
   // Calories burned today (energy.py on the Mac, from heart rate and your body data)
   function calRow(K) {
     if (!K) return "";
@@ -135,7 +174,7 @@
       bodyDlg.setAttribute("aria-labelledby", "bd-h");
       bodyDlg.innerHTML = `<form method="dialog" class="bd__form" novalidate>
           <h2 id="bd-h" class="bd__title">Your body data</h2>
-          <p class="bd__lead">The calorie estimate needs these. They stay on this Mac; the phone site only gets the calorie number.</p>
+          <p class="bd__lead">Calories and body age need these. They stay on this Mac; the phone site only gets what is worked out from them.</p>
           <label class="bd__f"><span>Sex</span><select name="sex" required><option value="">Choose</option><option value="male">Male</option><option value="female">Female</option></select></label>
           <label class="bd__f"><span>Weight</span><span class="bd__in"><input name="weight_kg" type="number" inputmode="decimal" min="25" max="300" step="0.1" required><em>kg</em></span></label>
           <label class="bd__f"><span>Height</span><span class="bd__in"><input name="height_cm" type="number" inputmode="numeric" min="100" max="250" step="1" required><em>cm</em></span></label>

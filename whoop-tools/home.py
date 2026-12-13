@@ -91,7 +91,20 @@ def summary(c, now=None):
         "today_workouts": today_workouts(c, today, now),
         "vitals": vit,
         "battery": bat,
+        "body_age": body_age(c, now),
     }
+
+
+def body_age(c, now):
+    """bodyage.get() (cached 30 min), or None if it fails: Home must still load."""
+    try:
+        import bodyage
+        out = dict(bodyage.get(c, now))
+        out.pop("_at", None)
+        return out
+    except Exception as ex:
+        print("body age error:", ex)
+        return None
 
 
 def vitals(c, today, rec_row, sleep_row):
