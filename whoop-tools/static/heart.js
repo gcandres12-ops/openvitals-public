@@ -40,22 +40,28 @@
   const heartLink = $('.nav a[data-view="heart"]');
   // Pages that were retired (My Day, Day, the live heart view) open Home instead
   const RETIRED = ["#today", "#overview", "#heart"];
+  // Trends and Analytics moved into Insights, Insights' Profile tab became its own page
+  const MOVED = { "#trends": "#insights/trends", "#insights/analytics": "#insights/trends", "#insights/profile": "#profile" };
   function route() {
     if (RETIRED.includes(location.hash)) history.replaceState(null, "", "#home");
+    if (MOVED[location.hash]) history.replaceState(null, "", MOVED[location.hash]);
     const h = location.hash;
     document.body.dataset.page = (h.slice(1).split("/")[0]) || "home";
     const from = document.body.dataset.view;   // coming from Home or Heart: jump, don't scroll the whole page
     const heart = h === "#heart";
     const home = !h || h === "#home";
-    const ins = h === "#insights" || h.startsWith("#insights/");
+    const prof = h === "#profile";
+    const ins = prof || h === "#insights" || h.startsWith("#insights/");
     document.body.dataset.view = heart ? "heart" : home ? "home" : ins ? "insights" : "dash";
     if (ins) {
       document.querySelectorAll('.nav a[aria-current]').forEach((a) => a.removeAttribute("aria-current"));
-      $('.nav a[data-view="insights"]')?.setAttribute("aria-current", "true");
-      if (from !== "insights") scrollTo(0, 0);
+      $(`.nav a[data-view="${prof ? "profile" : "insights"}"]`)?.setAttribute("aria-current", "true");
+      if (from !== "insights" || prof !== (document.body.dataset.sub === "profile")) scrollTo(0, 0);
+      document.body.dataset.sub = prof ? "profile" : "insights";
       return;
     }
-    $('.nav a[data-view="insights"]')?.removeAttribute("aria-current");
+    document.body.dataset.sub = "";
+    document.querySelectorAll('.nav a[data-view="insights"], .nav a[data-view="profile"]').forEach((a) => a.removeAttribute("aria-current"));
     heartLink?.toggleAttribute("aria-current", heart);
     const homeLink = $('.nav a[data-view="home"]');
     homeLink?.toggleAttribute("aria-current", home);

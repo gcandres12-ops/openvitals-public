@@ -542,6 +542,9 @@ body[data-view="insights"] .hv, body[data-view="insights"] .home { display: none
 .ins__msg { color: var(--text-3); padding: 40px 0; }
 .ins__panel { display: grid; gap: 20px; }
 .ins__panel[hidden] { display: none; }
+.ins__panel--static .section__head { margin-bottom: 0; align-items: center; }
+.ins__panel--static .ins__h { font-size: 1.25rem; }
+.ins__p { margin: 0 0 16px; }
 .ins__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 .ins__card { min-width: 0; }
 .ins__card .card__head { align-items: center; }
@@ -615,7 +618,9 @@ body[data-view="insights"] .hv, body[data-view="insights"] .home { display: none
 .ins__legend i { width: 10px; height: 3px; border-radius: 2px; }
 
 /* profile */
-.ins__me { display: flex; align-items: center; gap: 16px; }
+.card.ins__me { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 16px; text-align: left; }
+body[data-sub="profile"] .ins__tabs { display: none; }
+body[data-sub="profile"] .ins .home__head { margin-bottom: 24px; }
 .ins__avatar { width: 56px; height: 56px; font-size: 1.25rem; flex: none; }
 .ins__name { font-family: var(--num); font-weight: 700; font-size: 1.5rem; text-transform: uppercase; }
 .ins__rings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-bottom: 24px; }
@@ -653,12 +658,12 @@ body[data-view="insights"] .hv, body[data-view="insights"] .home { display: none
   .ins__tabs a { padding: 0 8px; font-size: 0.6875rem; letter-spacing: 0.03em; }
 }
 
-/* ───────── One page at a time (Home, Insights, Sleep, Activity, Trends, Device) ───────── */
+/* ───────── One page at a time (Home, Insights, Profile, Sleep, Activity, Device) ───────── */
 /* retired pages: My Day (#today), Day (#overview) and the live heart view stay out of sight */
 #today.section, #overview.section, .nav a[data-view="heart"] { display: none !important; }
 body[data-view="dash"] main > .section { display: none; }
 body[data-page="sleep"] main > #sleep, body[data-page="activity"] main > #activity,
-body[data-page="trends"] main > #trends, body[data-page="device"] main > #device { display: block; }
+body[data-page="device"] main > #device { display: block; }
 /* the date picker stays; there is no separate Today page to go back to */
 [data-period-btn="today"], .notice--archive .btn--primary[href="#today"] { display: none; }
 .period__btn[data-period-btn="archive"] { background: transparent; }

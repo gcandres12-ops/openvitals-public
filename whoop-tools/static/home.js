@@ -207,6 +207,8 @@
     bodyDlg.showModal();
   }
 
+  window.vitalsOpenBody = openBody;   // Profile's "Edit body data" opens the same dialog
+
   async function load() {
     try {
       const h = await fetch("/api/home", { cache: "no-store" });

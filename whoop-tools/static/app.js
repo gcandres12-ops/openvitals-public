@@ -1100,7 +1100,7 @@
     document.querySelectorAll("[data-tab][aria-current]").forEach((a) => a.setAttribute("aria-current", "page"));
   }
   addEventListener("hashchange", () => requestAnimationFrame(syncTabs));
-  const ARCHIVE_HASHES = ["#trends", "#sleep", "#activity"];
+  const ARCHIVE_HASHES = ["#insights/trends", "#sleep", "#activity"];
   function routePeriod() {
     const h = location.hash;
     if (ARCHIVE_HASHES.includes(h)) setPeriod("archive");

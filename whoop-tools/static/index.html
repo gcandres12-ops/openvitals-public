@@ -35,20 +35,20 @@
 </style>
 <link rel="preload" href="/static/funnel-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/static/funnel-display.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/static/app.css?v=60">
-<link rel="stylesheet" href="/static/sport.css?v=60">
+<link rel="stylesheet" href="/static/app.css?v=63">
+<link rel="stylesheet" href="/static/sport.css?v=63">
 <script src="/static/chart.umd.js" defer></script>
-<script src="/static/motion.js?v=60" defer></script>
-<script src="/static/app.js?v=60" defer></script>
-<script src="/static/heart.js?v=60" defer></script>
-<script src="/static/stress.js?v=60" defer></script>
-<script src="/static/training.js?v=60" defer></script>
-<script src="/static/home.js?v=60" defer></script>
-  <script src="/static/bodyage3d.js?v=60" defer></script>
-<script src="/static/insights.js?v=60" defer></script>
-<script src="/static/sleep.js?v=60" defer></script>
-<script src="/static/dayview.js?v=60" defer></script>
-<script src="/static/workoutview.js?v=60" defer></script>
+<script src="/static/motion.js?v=63" defer></script>
+<script src="/static/app.js?v=63" defer></script>
+<script src="/static/heart.js?v=63" defer></script>
+<script src="/static/stress.js?v=63" defer></script>
+<script src="/static/training.js?v=63" defer></script>
+<script src="/static/home.js?v=63" defer></script>
+  <script src="/static/bodyage3d.js?v=63" defer></script>
+<script src="/static/insights.js?v=63" defer></script>
+<script src="/static/sleep.js?v=63" defer></script>
+<script src="/static/dayview.js?v=63" defer></script>
+<script src="/static/workoutview.js?v=63" defer></script>
 </head>
 <body>
 <div id="splash" aria-hidden="true"><img src="/static/brand/vitals-v.svg" alt="" width="96" height="96"></div>
@@ -91,7 +91,7 @@
       <a href="#sleep"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 12.2A7 7 0 0 1 7.8 3.5a7 7 0 1 0 8.7 8.7Z"/></svg>Sleep</a>
       <a href="#activity"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M11 2.5 4.5 11h5l-1 6.5L15.5 9h-5l.5-6.5Z"/></svg>Activity</a>
       <a href="#insights" data-view="insights"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3" width="4" height="4" rx="1"/><rect x="8" y="3" width="4" height="4" rx="1"/><rect x="13" y="3" width="4" height="4" rx="1"/><rect x="3" y="8" width="4" height="4" rx="1"/><rect x="8" y="8" width="4" height="4" rx="1"/><rect x="3" y="13" width="4" height="4" rx="1"/></svg>Insights</a>
-      <a href="#trends"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 14.5 7 9.5l3.5 3 7-8"/><path d="M13 4.5h4.5V9"/></svg>Trends</a>
+      <a href="#profile" data-view="profile"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="7" r="3.2"/><path d="M3.8 17a6.2 6.2 0 0 1 12.4 0"/></svg>Profile</a>
     </nav>
 
     <div class="side__foot">
@@ -129,7 +129,7 @@
           <span class="dial__name">Sleep</span>
           <span class="dial__sub" data-sub>—</span>
         </a>
-        <a class="dial" role="listitem" href="#trends" id="dial-recovery" data-metric="recovery">
+        <a class="dial" role="listitem" href="#insights/trends" id="dial-recovery" data-metric="recovery">
           <span class="dial__ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="dial__track" cx="60" cy="60" r="50"/><circle class="dial__value" cx="60" cy="60" r="50" stroke-dasharray="0 400"/></svg>
             <span class="dial__num"><span data-v>—</span><small data-u>%</small></span></span>
           <span class="dial__name">Recovery</span>
@@ -187,7 +187,7 @@
           </div>
         </article>
         <article class="card home__card" aria-labelledby="vt-h">
-          <header class="card__head"><h2 id="vt-h" class="card__title">Vitals · last night</h2><a class="home__more" href="#trends">Trends</a></header>
+          <header class="card__head"><h2 id="vt-h" class="card__title">Vitals · last night</h2><a class="home__more" href="#insights/trends">Trends</a></header>
           <dl class="vitals5" id="home-vitals"></dl>
         </article>
             <article class="card home__stress" aria-labelledby="stress-h">
@@ -223,7 +223,7 @@
       </div>
     </section>
 
-    <!-- ───────── Insights: overview heatmap, workouts, analytics, profile (insights.js) ───────── -->
+    <!-- ───────── Insights (overview, trends, workouts) and Profile, both drawn by insights.js ───────── -->
     <section class="ins" id="insights" aria-labelledby="ins-title">
       <header class="home__head">
         <div>
@@ -233,14 +233,73 @@
       </header>
       <nav class="ins__tabs" aria-label="Insights">
         <a href="#insights" data-ins="overview">Overview</a>
+        <a href="#insights/trends" data-ins="trends">Trends</a>
         <a href="#insights/workouts" data-ins="workouts">Workouts</a>
-        <a href="#insights/analytics" data-ins="analytics">Analytics</a>
-        <a href="#insights/profile" data-ins="profile">Profile</a>
       </nav>
       <p class="ins__msg" id="ins-msg" role="status">Loading…</p>
       <div class="ins__panel" data-panel="overview" hidden></div>
+      <div class="ins__panel ins__panel--static" id="trends" data-panel="trends" hidden>
+      <div class="section__head">
+        <div>
+          <h2 id="trends-h" class="sr-only">Trends</h2>
+          <p class="section__meta">Daily scores with 7-day averages and your usual range</p>
+        </div>
+        <fieldset class="seg" id="range">
+          <legend class="sr-only">Time range</legend>
+          <input type="radio" name="range" id="r30" value="30" checked><label for="r30">30D</label>
+          <input type="radio" name="range" id="r90" value="90"><label for="r90">90D</label>
+          <input type="radio" name="range" id="r180" value="180"><label for="r180">6M</label>
+          <input type="radio" name="range" id="r365" value="365"><label for="r365">1Y</label>
+        </fieldset>
+      </div>
+      <div id="ins-trend-tiles"></div>
+      <div class="grid">
+        <article class="card span-12" aria-labelledby="t-rec-h">
+          <header class="card__head">
+            <div>
+              <h3 id="t-rec-h" class="card__title">Recovery</h3>
+              <p class="card__stat" id="t-rec-stat"></p>
+            </div>
+            <ul class="legend" aria-label="Recovery zones">
+              <li><span class="swatch swatch--good"></span>High 67–100</li>
+              <li><span class="swatch swatch--fair"></span>Moderate 34–66</li>
+              <li><span class="swatch swatch--low"></span>Low 0–33</li>
+              <li><span class="dash-key"></span>Average</li>
+            </ul>
+          </header>
+          <div class="chart chart--md"><canvas id="c-rec" role="img"></canvas></div>
+        </article>
+        <article class="card span-6" aria-labelledby="t-hrv-h">
+          <header class="card__head">
+            <div>
+              <h3 id="t-hrv-h" class="card__title">Heart rate variability</h3>
+              <p class="card__stat" id="t-hrv-stat"></p>
+            </div>
+            <ul class="legend" aria-label="Chart key">
+              <li><span class="dot-key" style="--c:var(--m-hrv)"></span>Daily</li>
+              <li><span class="line-key" style="--c:var(--m-hrv)"></span>7-day average</li>
+              <li><span class="band-key"></span>Usual range</li>
+            </ul>
+          </header>
+          <div class="chart chart--sm"><canvas id="c-hrv" role="img"></canvas></div>
+        </article>
+        <article class="card span-6" aria-labelledby="t-rhr-h">
+          <header class="card__head">
+            <div>
+              <h3 id="t-rhr-h" class="card__title">Resting heart rate</h3>
+              <p class="card__stat" id="t-rhr-stat"></p>
+            </div>
+            <ul class="legend" aria-label="Chart key">
+              <li><span class="dot-key" style="--c:var(--m-rhr)"></span>Daily</li>
+              <li><span class="line-key" style="--c:var(--m-rhr)"></span>7-day average</li>
+              <li><span class="band-key"></span>Usual range</li>
+            </ul>
+          </header>
+          <div class="chart chart--sm"><canvas id="c-rhr" role="img"></canvas></div>
+        </article>
+      </div>
+      </div>
       <div class="ins__panel" data-panel="workouts" hidden></div>
-      <div class="ins__panel" data-panel="analytics" hidden></div>
       <div class="ins__panel" data-panel="profile" hidden></div>
     </section>
 
@@ -433,67 +492,6 @@
       </section>
 
       <!-- ───────── Trends ───────── -->
-      <section id="trends" class="section" data-scope="archive" aria-labelledby="trends-h">
-        <div class="section__head">
-          <div>
-            <h2 id="trends-h" class="title">Trends</h2>
-            <p class="section__meta">Daily scores with 7-day averages and your usual range</p>
-          </div>
-          <fieldset class="seg" id="range">
-            <legend class="sr-only">Time range</legend>
-            <input type="radio" name="range" id="r30" value="30" checked><label for="r30">30D</label>
-            <input type="radio" name="range" id="r90" value="90"><label for="r90">90D</label>
-            <input type="radio" name="range" id="r180" value="180"><label for="r180">6M</label>
-            <input type="radio" name="range" id="r365" value="365"><label for="r365">1Y</label>
-          </fieldset>
-        </div>
-        <div class="grid">
-          <article class="card span-12" aria-labelledby="t-rec-h">
-            <header class="card__head">
-              <div>
-                <h3 id="t-rec-h" class="card__title">Recovery</h3>
-                <p class="card__stat" id="t-rec-stat"></p>
-              </div>
-              <ul class="legend" aria-label="Recovery zones">
-                <li><span class="swatch swatch--good"></span>High 67–100</li>
-                <li><span class="swatch swatch--fair"></span>Moderate 34–66</li>
-                <li><span class="swatch swatch--low"></span>Low 0–33</li>
-                <li><span class="dash-key"></span>Average</li>
-              </ul>
-            </header>
-            <div class="chart chart--md"><canvas id="c-rec" role="img"></canvas></div>
-          </article>
-          <article class="card span-6" aria-labelledby="t-hrv-h">
-            <header class="card__head">
-              <div>
-                <h3 id="t-hrv-h" class="card__title">Heart rate variability</h3>
-                <p class="card__stat" id="t-hrv-stat"></p>
-              </div>
-              <ul class="legend" aria-label="Chart key">
-                <li><span class="dot-key" style="--c:var(--m-hrv)"></span>Daily</li>
-                <li><span class="line-key" style="--c:var(--m-hrv)"></span>7-day average</li>
-                <li><span class="band-key"></span>Usual range</li>
-              </ul>
-            </header>
-            <div class="chart chart--sm"><canvas id="c-hrv" role="img"></canvas></div>
-          </article>
-          <article class="card span-6" aria-labelledby="t-rhr-h">
-            <header class="card__head">
-              <div>
-                <h3 id="t-rhr-h" class="card__title">Resting heart rate</h3>
-                <p class="card__stat" id="t-rhr-stat"></p>
-              </div>
-              <ul class="legend" aria-label="Chart key">
-                <li><span class="dot-key" style="--c:var(--m-rhr)"></span>Daily</li>
-                <li><span class="line-key" style="--c:var(--m-rhr)"></span>7-day average</li>
-                <li><span class="band-key"></span>Usual range</li>
-              </ul>
-            </header>
-            <div class="chart chart--sm"><canvas id="c-rhr" role="img"></canvas></div>
-          </article>
-        </div>
-      </section>
-
       <!-- ───────── Sleep ───────── -->
       <section id="sleep" class="section" data-scope="archive" aria-labelledby="sleep-h">
         <div class="section__head">
@@ -774,7 +772,7 @@
   <a href="#sleep" data-tab="sleep"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.6A8.5 8.5 0 0 1 9.4 4.5a8.5 8.5 0 1 0 10.1 10.1Z"/></svg><span>Sleep</span></a>
   <a class="tabbar__home" href="#home" data-tab="home" aria-label="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7v9h-5.5v-5.5h-5V20H4Z"/></svg><span>Home</span></a>
   <a href="#insights" data-tab="insights"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="5" height="5" rx="1.2"/><rect x="9.5" y="3.5" width="5" height="5" rx="1.2"/><rect x="15.5" y="3.5" width="5" height="5" rx="1.2"/><rect x="3.5" y="9.5" width="5" height="5" rx="1.2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1.2"/><rect x="3.5" y="15.5" width="5" height="5" rx="1.2"/></svg><span>Insights</span></a>
-  <a href="#trends" data-tab="trends"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5.5-6 4 3.5L21 6"/><path d="M15.5 6H21v5.5"/></svg><span>Trends</span></a>
+  <a href="#profile" data-tab="profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg><span>Profile</span></a>
 </nav>
 <div class="cal" id="cal" role="dialog" aria-label="Choose a date" hidden></div>
 </body>

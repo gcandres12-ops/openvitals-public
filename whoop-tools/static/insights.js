@@ -1,4 +1,5 @@
-/* Insights: Overview (year heatmap, this week vs last), Workouts, Analytics, Profile.
+/* Insights: Overview (year heatmap, this week vs last), Trends (averages here; the charts are
+   app.js's, moved into this page), Workouts. Also draws the Profile page (#profile).
    Reads /api/insights once (days + workouts) and slices it by range here, so changing a range
    or a custom date needs no new request. Missing days stay empty: nothing is filled in. */
 (() => {
@@ -24,8 +25,7 @@
   const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   let D = null, byDay = new Map(), loaded = false, lastPanel = null;
-  const st = { heat: null, wRange: "30", wSport: "all", aRange: "30", aFrom: null, aTo: null, pRange: "all" };
-  const charts = {};
+  const st = { heat: null, wRange: "30", wSport: "all", pRange: "all" };
 
   /* ───────── small builders ───────── */
   const seg = (name, opts, cur, label) => `<fieldset class="seg ins__seg"><legend class="sr-only">${label}</legend>${opts.map(([v, t]) =>
@@ -172,61 +172,23 @@
       + card(`Workouts · ${list.length}`, rows.length ? `<ul class="ins__list">${rows.slice(0, 60).map(workoutRow).join("")}</ul>${rows.length > 60 ? `<p class="ins__fine">Showing the latest 60.</p>` : ""}` : empty("No workouts in this range."), "", "ins__card--wide");
   }
 
-  /* ───────── Analytics ───────── */
-  function analyticsRange() {
-    if (st.aRange === "custom" && st.aFrom && st.aTo) return st.aFrom <= st.aTo ? [st.aFrom, st.aTo] : [st.aTo, st.aFrom];
-    return range(st.aRange === "custom" ? "30" : st.aRange);
-  }
-  function analytics() {
-    const [from, to] = analyticsRange();
+  /* ───────── Trends: averages over the range the charts below show (app.js's #range) ───────── */
+  function trendTiles() {
+    const box = $("#ins-trend-tiles");
+    if (!box || !D) return;
+    const n = +(document.querySelector('#range input:checked')?.value || 30);
+    const [from, to] = [addDays(D.date, -(n - 1)), D.date];
     const rows = days(from, to), list = works(from, to);
-    const head = `<div class="ins__controls">${seg("ar", [["week", "This week"], ["30", "1M"], ["90", "3M"], ["365", "1Y"], ["custom", "Custom"]], st.aRange, "Time range")}
-      <span class="ins__dates"${st.aRange === "custom" ? "" : " hidden"}><label>From <input type="date" id="ins-from" value="${from}" max="${D.date}"></label><label>To <input type="date" id="ins-to" value="${to}" max="${D.date}"></label></span></div>`;
-    const n = (k) => vals(rows, k).length;
-    const sub = (k) => `${n(k)} ${n(k) === 1 ? "day" : "days"}`;
-    const tiles = `<dl class="tiles ins__tiles ins__tiles--4">
-      ${tile("Avg strain", fmt(avg(vals(rows, "strain")), 1), "", sub("strain"))}
+    const c = (k) => vals(rows, k).length;
+    const sub = (k) => `${c(k)} ${c(k) === 1 ? "day" : "days"}`;
+    box.innerHTML = `<dl class="tiles ins__tiles ins__tiles--4 card ins__card">
       ${tile("Avg recovery", fmt(avg(vals(rows, "recovery"))), "%", sub("recovery"))}
-      ${tile("Avg sleep", fmt(avg(vals(rows, "sleep"))), "%", sub("sleep"))}
       ${tile("Avg HRV", fmt(avg(vals(rows, "hrv"))), "ms", sub("hrv"))}
       ${tile("Avg resting HR", fmt(avg(vals(rows, "rhr"))), "bpm", sub("rhr"))}
+      ${tile("Avg sleep", fmt(avg(vals(rows, "sleep"))), "%", sub("sleep"))}
+      ${tile("Avg strain", fmt(avg(vals(rows, "strain")), 1), "", sub("strain"))}
       ${tile("Training", hm(sum(list.map((w) => w.secs))), "", `${list.length} sessions`)}
     </dl>`;
-    const chartBox = (id, label) => `<div class="chart ins__chart"><canvas id="${id}" role="img" aria-label="${label}"></canvas></div>`;
-    const legend = (items) => `<p class="ins__legend">${items.map(([c, t]) => `<span><i style="background:var(${c})"></i>${t}</span>`).join("")}</p>`;
-    const hasScores = rows.some((r) => r.strain != null || r.recovery != null);
-    const hasHeart = rows.some((r) => r.hrv != null || r.rhr != null);
-    return head + card(`${dYear.format(at(from))} – ${dYear.format(at(to))}`, tiles, "", "ins__card--wide")
-      + card("Strain & recovery", hasScores ? legend([["--m-strain", "Strain (0–21)"], ["--good", "Recovery %"]]) + chartBox("ins-c-sr", "Daily strain and recovery") : empty("No strain or recovery scores in this range yet. They come from the strap, which started on " + (D.first_strap_day ? dYear.format(at(D.first_strap_day)) : "—") + "."), "", "ins__card--wide")
-      + `<div class="ins__grid">`
-      + card("Training time per day", list.length ? chartBox("ins-c-tr", "Training minutes per day") : empty("No workouts in this range."))
-      + card("HRV & resting heart rate", hasHeart ? legend([["--m-hrv", "HRV ms"], ["--m-hr-ui", "Resting HR bpm"]]) + chartBox("ins-c-hv", "Nightly HRV and resting heart rate") : empty("No nights measured in this range yet."))
-      + `</div>`;
-  }
-  function drawAnalytics() {
-    if (!window.Chart) return;
-    const [from, to] = analyticsRange();
-    const labels = [];
-    for (let k = from; k <= to; k = addDays(k, 1)) labels.push(k);
-    const font = { family: tok("--mono"), size: 10 };
-    const t3 = tok("--text-3"), grid = tok("--grid") || tok("--border");
-    const x = { grid: { display: false }, border: { display: false }, ticks: { color: t3, font, maxRotation: 0, autoSkip: true, maxTicksLimit: 7, callback: (i) => dShort.format(at(labels[i])) } };
-    const y = (extra) => ({ grid: { color: grid }, border: { display: false }, ticks: { color: t3, font, maxTicksLimit: 5 }, ...extra });
-    const base = { responsive: true, maintainAspectRatio: false, animation: reduced() ? false : { duration: 500 }, interaction: { mode: "index", intersect: false },
-      plugins: { legend: { display: false }, tooltip: { titleFont: font, bodyFont: font, callbacks: { title: (it) => dLong.format(at(labels[it[0].dataIndex])) } } } };
-    const get = (k) => labels.map((d) => byDay.get(d)?.[k] ?? null);
-    const line = (data, color, axis) => ({ data, borderColor: color, backgroundColor: color, borderWidth: 2, tension: 0.3, pointRadius: labels.length > 60 ? 0 : 2.5, spanGaps: true, yAxisID: axis });
-    const mk = (id, cfg) => { charts[id]?.destroy(); const c = document.getElementById(id); if (c) charts[id] = new Chart(c, cfg); };
-    mk("ins-c-sr", { type: "line", data: { labels, datasets: [
-      { label: "Strain", ...line(get("strain"), tok("--m-strain"), "y") },
-      { label: "Recovery %", ...line(get("recovery"), tok("--good"), "y1") }] },
-      options: { ...base, scales: { x, y: y({ min: 0, max: 21 }), y1: y({ min: 0, max: 100, position: "right", grid: { display: false } }) } } });
-    mk("ins-c-tr", { type: "bar", data: { labels, datasets: [{ label: "Minutes", data: labels.map((d) => Math.round((byDay.get(d)?.train_s || 0) / 60) || null),
-      backgroundColor: tok("--m-strain"), borderRadius: 2, maxBarThickness: 18 }] }, options: { ...base, scales: { x, y: y({ beginAtZero: true }) } } });
-    mk("ins-c-hv", { type: "line", data: { labels, datasets: [
-      { label: "HRV ms", ...line(get("hrv"), tok("--m-hrv"), "y") },
-      { label: "Resting HR", ...line(get("rhr"), tok("--m-hr-ui"), "y1") }] },
-      options: { ...base, scales: { x, y: y({}), y1: y({ position: "right", grid: { display: false } }) } } });
   }
 
   /* ───────── Profile ───────── */
@@ -277,14 +239,24 @@
       ${tile("Biggest training week", bigWeek ? hm(bigWeek[1]) : "—", "", bigWeek ? `week of ${dYear.format(at(bigWeek[0]))}` : "")}
       ${tile("Green recoveries in a row", fmt(longest((r) => r.recovery >= 67)), "days")}
     </dl>`;
-    return head + card("All time", stats, "", "ins__card--wide")
+    const you = `<div class="ins__grid">
+      ${card("Body data", `<p class="tile__sub ins__p">Sex, weight, height and year of birth. Calories and body age use them.</p>
+        <button type="button" class="btn" data-edit-body>Edit body data</button>`)}
+      ${card("Device", `<p class="tile__sub ins__p">Battery, heart-rate coverage, stored records and the firmware log.</p>
+        <a class="btn" href="#device">Open Device</a>`)}
+    </div>`;
+    return head + you + card("All time", stats, "", "ins__card--wide")
       + card("Highlights", hl, seg("pr", [["week", "This week"], ["30", "30D"], ["all", "All time"]], st.pRange, "Highlights range"), "ins__card--wide")
       + card("Streaks & records", streaks, "", "ins__card--wide");
   }
 
   /* ───────── routing and rendering ───────── */
-  const PANELS = { overview, workouts, analytics, profile };
-  const current = () => { const m = /^#insights\/(\w+)/.exec(location.hash); return m && PANELS[m[1]] ? m[1] : "overview"; };
+  const PANELS = { overview, trends: null, workouts, profile };
+  const current = () => {
+    if (location.hash === "#profile") return "profile";
+    const m = /^#insights\/(\w+)/.exec(location.hash);
+    return m && m[1] in PANELS && m[1] !== "profile" ? m[1] : "overview";
+  };
   function render() {
     if (document.body.dataset.view !== "insights" || !D) return;
     const p = current();
@@ -293,11 +265,14 @@
     document.querySelectorAll(".ins__panel").forEach((el) => {
       const on = el.dataset.panel === p;
       el.hidden = !on;
-      if (on) el.innerHTML = PANELS[p]();
+      if (on && PANELS[p]) el.innerHTML = PANELS[p]();
     });
+    const prof = p === "profile";
+    $(".ins__tabs").hidden = prof;
+    $("#ins-title").textContent = prof ? "Profile" : "Insights";
     const scored = D.days.filter((d) => d.strain != null || d.hrv != null).length;
-    $("#ins-eyebrow").textContent = `Your history · ${D.workouts.length} workouts · ${scored} scored ${scored === 1 ? "day" : "days"}`;
-    if (p === "analytics") drawAnalytics();
+    $("#ins-eyebrow").textContent = prof ? "You" : `Your history · ${D.workouts.length} workouts · ${scored} scored ${scored === 1 ? "day" : "days"}`;
+    if (p === "trends") trendTiles();
     if (p === "overview") { const s = $(".hm__scroll"); if (s) s.scrollLeft = s.scrollWidth; }
   }
   async function load() {
@@ -316,15 +291,16 @@
     }
   }
 
+  document.getElementById("insights")?.addEventListener("click", (e) => {
+    if (e.target.closest("[data-edit-body]")) window.vitalsOpenBody?.();
+  });
   document.getElementById("insights")?.addEventListener("change", (e) => {
     const t = e.target;
+    if (t.name === "range") return trendTiles();   // app.js redraws the charts
     if (t.name === "heat") st.heat = t.value;
     else if (t.name === "wr") st.wRange = t.value;
     else if (t.name === "ws") st.wSport = t.value;
     else if (t.name === "pr") st.pRange = t.value;
-    else if (t.name === "ar") { st.aRange = t.value; if (t.value === "custom" && !st.aFrom) { [st.aFrom, st.aTo] = range("30"); } }
-    else if (t.id === "ins-from") st.aFrom = t.value || st.aFrom;
-    else if (t.id === "ins-to") st.aTo = t.value || st.aTo;
     else return;
     const y = scrollY;
     render();
@@ -333,7 +309,6 @@
     again?.focus();
   });
   addEventListener("hashchange", () => { if (document.body.dataset.view === "insights") (loaded ? render() : load()); });
-  new MutationObserver(() => { if (current() === "analytics") drawAnalytics(); }).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
   setInterval(() => { if (document.body.dataset.view === "insights" && !document.hidden) load(); }, 5 * 60000);
   // heart.js sets data-view (on load and on every hash change); load the first time Insights shows
   const kick = () => { if (document.body.dataset.view === "insights" && !loaded) load(); };
