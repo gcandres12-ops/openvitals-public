@@ -40,8 +40,8 @@
   const heartLink = $('.nav a[data-view="heart"]');
   // Pages that were retired (My Day, Day, the live heart view) open Home instead
   const RETIRED = ["#today", "#overview", "#heart"];
-  // Trends and Analytics moved into Insights, Insights' Profile tab became its own page
-  const MOVED = { "#trends": "#insights/trends", "#insights/analytics": "#insights/trends", "#insights/profile": "#profile" };
+  // Trends and Analytics moved into Insights, Insights' Profile tab became its own page, Device went into it
+  const MOVED = { "#trends": "#insights/trends", "#insights/analytics": "#insights/trends", "#insights/profile": "#profile", "#device": "#profile" };
   function route() {
     if (RETIRED.includes(location.hash)) history.replaceState(null, "", "#home");
     if (MOVED[location.hash]) history.replaceState(null, "", MOVED[location.hash]);

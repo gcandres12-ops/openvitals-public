@@ -239,12 +239,8 @@
       ${tile("Biggest training week", bigWeek ? hm(bigWeek[1]) : "—", "", bigWeek ? `week of ${dYear.format(at(bigWeek[0]))}` : "")}
       ${tile("Green recoveries in a row", fmt(longest((r) => r.recovery >= 67)), "days")}
     </dl>`;
-    const you = `<div class="ins__grid">
-      ${card("About you", `<div id="ins-body">${bodyTiles()}</div>
-        <button type="button" class="btn" data-edit-body>Edit</button>`)}
-      ${card("Device", `<p class="tile__sub ins__p">Battery, heart-rate coverage, stored records and the firmware log.</p>
-        <a class="btn" href="#device">Open Device</a>`)}
-    </div>`;
+    const you = card("About you", `<div id="ins-body">${bodyTiles()}</div>
+        <button type="button" class="btn" data-edit-body>Edit</button>`, "", "ins__card--wide");
     return head + you + card("All time", stats, "", "ins__card--wide")
       + card("Highlights", hl, seg("pr", [["week", "This week"], ["30", "30D"], ["all", "All time"]], st.pRange, "Highlights range"), "ins__card--wide")
       + card("Streaks & records", streaks, "", "ins__card--wide");

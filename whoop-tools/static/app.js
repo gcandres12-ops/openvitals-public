@@ -1104,7 +1104,7 @@
   function routePeriod() {
     const h = location.hash;
     if (ARCHIVE_HASHES.includes(h)) setPeriod("archive");
-    else if (!h || h === "#home" || h === "#today" || h === "#device") setPeriod("today");
+    else if (!h || h === "#home" || h === "#today" || h === "#profile") setPeriod("today");
   }
   addEventListener("hashchange", routePeriod);
   document.addEventListener("click", (e) => {

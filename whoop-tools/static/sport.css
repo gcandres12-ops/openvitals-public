@@ -418,7 +418,7 @@ body[data-view="home"] .hv { display: none; }
   .dial__sub { font-size: 0.6875rem; }
   .dial__track, .dial__value { stroke-width: 10; }
   .home__grid { grid-template-columns: 1fr; gap: 14px; }
-  .tabbar { grid-template-columns: repeat(5, 1fr); align-items: center; }
+  .tabbar { grid-template-columns: repeat(3, 1fr); align-items: center; }
   .tabbar__add { justify-self: center; width: 48px; height: 48px; border-radius: 50%; border: 0; cursor: pointer;
     display: grid; place-items: center; background: var(--accent); color: var(--accent-ink);
     transition: transform 140ms var(--ease-out); -webkit-tap-highlight-color: transparent; }
@@ -651,9 +651,9 @@ body[data-sub="profile"] .ins .home__head { margin-bottom: 24px; }
   .ins__chart { height: 220px; }
   .ins__controls .seg { max-width: 100%; overflow-x: auto; }
 }
-/* the tab bar fits however many items it has (Insights made it six) on one row */
+/* the tab bar: Activity, Home, Insights, held close around the round Home button */
 @media (max-width: 900px) {
-  .tabbar { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding-left: 4px; padding-right: 4px; }
+  .tabbar { grid-template-columns: repeat(3, 76px); grid-auto-flow: row; justify-content: center; column-gap: 20px; padding-left: 4px; padding-right: 4px; }
   .tabbar a { font-size: 0.625rem; }
 }
 @media (max-width: 420px) {
@@ -665,7 +665,10 @@ body[data-sub="profile"] .ins .home__head { margin-bottom: 24px; }
 #today.section, #overview.section, .nav a[data-view="heart"] { display: none !important; }
 body[data-view="dash"] main > .section { display: none; }
 body[data-page="sleep"] main > #sleep, body[data-page="activity"] main > #activity,
-body[data-page="device"] main > #device { display: block; }
+/* Device lives inside Profile now */
+.ins__device { display: none; margin-top: 20px; }
+body[data-sub="profile"] .ins__device { display: block; }
+.ins__devh { font-size: 1.25rem; }
 /* the date picker stays; there is no separate Today page to go back to */
 [data-period-btn="today"], .notice--archive .btn--primary[href="#today"] { display: none; }
 .period__btn[data-period-btn="archive"] { background: transparent; }
@@ -834,7 +837,7 @@ body[data-view="dash"] .section .title::after { content: none !important; }
   text-decoration: none; transition: color 150ms, background-color 150ms, border-color 150ms;
 }
 .side__device svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-body[data-page="device"] .side__device { color: var(--text); border-color: var(--accent); }
+body[data-page="profile"] .side__profile { color: var(--text); border-color: var(--accent); }
 @media (hover: hover) { .side__device:hover { color: var(--text); background: var(--surface-2); } }
 
 /* the day picker: the date line above "Good evening" */
