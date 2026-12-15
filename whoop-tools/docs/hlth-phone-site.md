@@ -118,6 +118,22 @@ The token is in the Shortcut's text, so don't share the Shortcut. If it leaks, s
 `INGEST_TOKEN` (`npx wrangler secret put INGEST_TOKEN --config hlth/wrangler.jsonc`) and paste it
 into the Shortcut.
 
+### HRV by hand: the "Log HRV" Shortcut
+
+If the band doesn't write HRV to Health, she can type the HRV the HLTH app shows each morning.
+A second Shortcut, run by hand (or from a Home Screen icon):
+
+1. **Ask for Input**: Number, prompt "HRV from the HLTH app (ms)".
+2. **Date** (Current Date).
+3. **Text**: `Date|Date|Provided Input|Log HRV`, both dates in ISO 8601 with time.
+4. **Dictionary**: `v` = `1`, `hrv` = the Text.
+5. **Get Contents of URL**: the same URL, method, header and body as the main Shortcut.
+
+When a night has no HRV samples (from 30 minutes before falling asleep to 30 minutes after waking),
+her Worker takes the first HRV reading from 30 minutes to 6 hours after waking, so a morning
+reading, typed or measured by the band on demand, counts for last night. Recovery compares it with
+her own usual on a log scale, so it works as long as she keeps using the same source.
+
 ### Run it each morning (personal automation)
 
 1. Shortcuts > **Automation** > **+** > **Time of Day**, for example 09:30, **Daily**.
@@ -134,7 +150,7 @@ Check after the first few mornings that the night shows up.
 | Card | Based on | Differences from your strap |
 |---|---|---|
 | **Sleep** | The band's own Sleep Analysis samples: the main sleep (asleep stretches less than an hour apart) that ends before 14:00. Time asleep against need: an 8 h baseline (her own median after 14 nights, kept within 7–9 h), plus yesterday's strain term and part of last night's shortfall. | The night comes from the band's detection, not our actigraphy. Light/deep/REM are the band's own stages: Trends and the hypnogram show them. No heart-rate coverage gate on sleep. |
-| **Recovery** | Last night's resting heart rate and HRV against her usual (median of her last 30 nights, from the third night on), plus the sleep score. | Resting heart rate is the calmest 30 minutes asleep with at least 3 readings (yours: the calmest 5 minutes of per-second data). If there are none, Health's resting-heart-rate sample for that day is used. HRV is Health's **SDNN**, not RMSSD. Recovery compares it with her own usual SDNN on a log scale, so the scale difference cancels; the card says "HRV (SDNN)". Without HRV, recovery uses resting heart rate and sleep only (`basis: rhr+sleep`), with default weights that weren't fitted to anyone. |
+| **Recovery** | Last night's resting heart rate and HRV against her usual (median of her last 30 nights, from the third night on), plus the sleep score. | Resting heart rate is the calmest 30 minutes asleep with at least 3 readings (yours: the calmest 5 minutes of per-second data). If there are none, Health's resting-heart-rate sample for that day is used. HRV is whatever reaches Health from the band (Health stores SDNN), or a morning value typed with the Log HRV Shortcut. Recovery compares it with her own usual on a log scale, so the scale difference cancels. Without HRV, recovery uses resting heart rate and sleep only (`basis: rhr+sleep`), with default weights that weren't fitted to anyone. |
 | **Strain** | Heart rate as a share of her heart rate reserve, minutes per zone, the same weights and 0–21 curve. Max HR = 208 − 0.7 × age. | Readings come every few minutes, not every second. Each reading stands for the time back to the previous one, up to `HR_HOLD_MIN` (10 min by default). A day counts once those readings cover 85% of it. A day with the band off for hours is held back, and the app says why. Short hard efforts between readings are missed, so strain reads lower than with second-by-second data. |
 | **Calories** | Mifflin–St Jeor resting rate plus Keytel above 35% of reserve, as `energy.py`. | Same sparse-reading rule. Without body data, a workout's calories come from Health's Active Energy for it. |
 | **Body age** | Resting heart rate, activity minutes (moderate/vigorous by % of max HR), sleep length and regularity, strength sessions: the same studies and caps as `bodyage.py`. | Activity minutes come from sparse readings, so they're coarse. |
@@ -162,8 +178,8 @@ Check after the first few mornings that the night shows up.
 - Code: `worker/src/hlth.js` (entry: ingest, body data, sync, cron), `worker/src/health/`
   (`ingest.js`, `model.js` with the ported methods, `score.js`, `snapshots.js`, `tz.js`). It reuses
   `worker/src/index.js` unchanged, except that `authed` is now exported. The front end changes are
-  in `static/home.js`, behind `home_json.site` (absent on your site): the dial note, the "HRV (SDNN)"
-  label, and the body-data dialog text.
+  in `static/home.js`, behind `home_json.site` (absent on your site): the dial note, the hint
+  when there's no HRV, and the body-data dialog text.
 - Tests, synthetic data only:
 
   ```bash

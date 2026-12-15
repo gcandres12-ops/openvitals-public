@@ -110,6 +110,12 @@ export function buildNights({ sleep, hr, hrv, rhr, tz, now, hold }) {
     }
     const hv = hrv.filter((s) => s.start >= onset - 1800 && s.start <= wake + 1800).map((s) => s.value);
     let nightHrv = hv.length ? median(hv) : null;
+    // none in the night: the first reading of the morning, up to 6 h after waking. Some bands only
+    // measure HRV on demand, and a value typed in by hand (the "Log HRV" Shortcut) lands here too.
+    if (nightHrv == null) {
+      const am = hrv.filter((s) => s.start > wake + 1800 && s.start <= wake + 6 * 3600);
+      if (am.length) nightHrv = am.reduce((a, s) => (s.start < a.start ? s : a)).value;
+    }
     if (nightHrv != null && !(HRV_PLAUSIBLE[0] <= nightHrv && nightHrv <= HRV_PLAUSIBLE[1])) nightHrv = null;
     // what the app draws: an hour either side as runs of asleep / awake / no data
     const lo = onset - 3600, hi = wake + 3600, segs = [];
