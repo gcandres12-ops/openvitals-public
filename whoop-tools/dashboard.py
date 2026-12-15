@@ -586,15 +586,43 @@ def delete_workout(workout_id):
         c.close()
 
 
-@app.route("/api/body", methods=["POST"])
+@app.route("/api/body", methods=["GET", "POST"])
 def body():
     """Your body data for the calorie estimate (energy.py): sex, weight_kg, height_cm, birth_year.
-    Stored here only (cloud_sync sends just the first name)."""
+    Stored here only (cloud_sync sends just the first name). GET reads it back for Profile."""
     if request.headers.get("X-Vitals") != "1":           # only the app's own page, not a cross-site form
         return jsonify({"error": "forbidden"}), 403
-    data = request.get_json(silent=True) or {}
     c = db.connect()
+    if request.method == "GET":
+        try:
+            rows = {r[0]: r[1] for r in c.execute(
+                f"SELECT key, value FROM api_profile WHERE key IN ({','.join('?' * len(energy.FIELDS))})",
+                tuple(energy.FIELDS))}
+            out = {}
+            for k in energy.FIELDS:
+                try:
+                    v = energy._clean(k, rows[k])
+                    out[k] = v if k == "sex" else float(v)
+                except (KeyError, ValueError, TypeError):
+                    out[k] = None
+            out["age"] = dt.date.today().year - int(out["birth_year"]) if out["birth_year"] else None
+            out["missing"] = [k for k in energy.FIELDS if out[k] is None]
+            r = c.execute("SELECT value FROM api_profile WHERE key='first_name'").fetchone()
+            out["first_name"] = r[0] if r else None
+            return jsonify(out)
+        finally:
+            c.close()
+    data = request.get_json(silent=True) or {}
     try:
+        if "first_name" in data:                         # the name in the greeting; sent to the phone site
+            name = " ".join(str(data["first_name"] or "").split())[:40]
+            if any(ord(ch) < 32 for ch in name):
+                return jsonify({"error": "first_name has characters that can't be shown"}), 400
+            if name:
+                c.execute("INSERT OR REPLACE INTO api_profile(key, value) VALUES('first_name', ?)", (name,))
+            else:
+                c.execute("DELETE FROM api_profile WHERE key='first_name'")
+            c.commit()
         for k in ("sex", "weight_kg", "height_cm", "birth_year"):
             if k in data and str(data[k]).strip():
                 try:

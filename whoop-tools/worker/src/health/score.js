@@ -289,6 +289,7 @@ export function compute(data, { now, tz, hold }) {
     now,
   });
   const homeJson = home({ today, tz, now, est, nights, firstDay, body, u, hrToday, workouts, todayWorkouts, bodyAge: ba, held, hold });
+  homeJson.name = data.profile.first_name || null;            // home.py: for "Good afternoon, <name>"
   const strainOk = {};
   for (const [d, e] of est) if (e.strain && e.strain.ok) strainOk[d] = e.strain.value;
   const trainingJson = { load: training(workouts, today), readiness: readiness(today, u, nights.get(today) || null, strainOk, tz) };

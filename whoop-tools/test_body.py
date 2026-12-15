@@ -23,6 +23,31 @@ class TestBody(unittest.TestCase):
         r = self.post({"height_cm": "168", "birth_year": "1994"})
         self.assertTrue(r.get_json()["ok"])
 
+    def test_reads_it_back_for_profile(self):
+        self.assertEqual(self.app.get("/api/body").status_code, 403)          # needs the app's header too
+        get = lambda: self.app.get("/api/body", headers={"X-Vitals": "1"}).get_json()
+        self.assertEqual(get()["missing"], ["sex", "weight_kg", "height_cm", "birth_year"])
+        self.post({"sex": "female", "weight_kg": "61.5", "height_cm": "168", "birth_year": "1994"})
+        b = get()
+        self.assertEqual((b["sex"], b["weight_kg"], b["height_cm"], b["birth_year"], b["missing"]),
+                         ("female", 61.5, 168.0, 1994.0, []))
+        import datetime as dt
+        self.assertEqual(b["age"], dt.date.today().year - 1994)
+
+    def test_name_for_the_greeting(self):
+        get = lambda: self.app.get("/api/body", headers={"X-Vitals": "1"}).get_json()
+        self.assertIsNone(get()["first_name"])
+        self.post({"first_name": "  Sam   Lee "})
+        self.assertEqual(get()["first_name"], "Sam Lee")
+        c = db.connect()
+        self.assertEqual(home._name(c), "Sam Lee")
+        import cloud_sync
+        self.assertIn("first_name", cloud_sync.PROFILE_KEYS)                 # the phone site greets you too
+        self.post({"first_name": ""})                                         # cleared
+        self.assertIsNone(home._name(c))
+        c.close()
+        self.assertEqual(self.post({"first_name": "a\x07"}).status_code, 400)
+
     def test_rejects_out_of_range(self):
         r = self.post({"weight_kg": "900"})
         self.assertEqual(r.status_code, 400)

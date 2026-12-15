@@ -545,6 +545,8 @@ body[data-view="insights"] .hv, body[data-view="insights"] .home { display: none
 .ins__panel--static .section__head { margin-bottom: 0; align-items: center; }
 .ins__panel--static .ins__h { font-size: 1.25rem; }
 .ins__p { margin: 0 0 16px; }
+.ins__body .ins__wide { grid-column: 1 / -1; }
+.ins__tiles.ins__body { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 16px; }
 .ins__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 .ins__card { min-width: 0; }
 .ins__card .card__head { align-items: center; }

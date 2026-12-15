@@ -1499,7 +1499,7 @@
         const fresh = await r.json();
         // back online after showing a saved copy: load everything again
         if (DATA._savedAt && !r.headers.get("x-vitals-cached")) { refreshedAt = Date.now(); return load(); }
-        for (const k of ["today_hr", "today", "today_ext_hr", "today_ext", "strava", "personal", "battery", "pack_battery", "sync", "counts", "soc", "logs", "stress", "alerts"]) DATA[k] = fresh[k];
+        for (const k of ["profile", "today_hr", "today", "today_ext_hr", "today_ext", "strava", "personal", "battery", "pack_battery", "sync", "counts", "soc", "logs", "stress", "alerts"]) DATA[k] = fresh[k];
         refreshedAt = Date.now();
         renderHeader(DATA);
         if (PERIOD === "today") { renderToday(DATA); renderDevice(DATA); }

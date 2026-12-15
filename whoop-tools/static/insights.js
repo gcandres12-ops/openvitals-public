@@ -200,7 +200,7 @@
       <span class="dial__name">${label}</span><span class="dial__sub">${sub || "—"}</span></div>`;
   }
   function profile() {
-    const name = document.getElementById("patient-name")?.textContent;
+    const name = BODY?.first_name || document.getElementById("patient-name")?.textContent;
     const [from, to] = range(st.pRange);
     const rows = days(from, to), list = works(from, to);
     const best = (k) => rows.filter((r) => r[k] != null).sort((a, b) => b[k] - a[k])[0];
@@ -240,8 +240,8 @@
       ${tile("Green recoveries in a row", fmt(longest((r) => r.recovery >= 67)), "days")}
     </dl>`;
     const you = `<div class="ins__grid">
-      ${card("Body data", `<p class="tile__sub ins__p">Sex, weight, height and year of birth. Calories and body age use them.</p>
-        <button type="button" class="btn" data-edit-body>Edit body data</button>`)}
+      ${card("About you", `<div id="ins-body">${bodyTiles()}</div>
+        <button type="button" class="btn" data-edit-body>Edit</button>`)}
       ${card("Device", `<p class="tile__sub ins__p">Battery, heart-rate coverage, stored records and the firmware log.</p>
         <a class="btn" href="#device">Open Device</a>`)}
     </div>`;
@@ -249,6 +249,33 @@
       + card("Highlights", hl, seg("pr", [["week", "This week"], ["30", "30D"], ["all", "All time"]], st.pRange, "Highlights range"), "ins__card--wide")
       + card("Streaks & records", streaks, "", "ins__card--wide");
   }
+
+  /* ───────── Body data (GET /api/body: the Mac, or a site that keeps it itself) ───────── */
+  let BODY;   // undefined: not asked yet; null: not available on this copy
+  function bodyTiles() {
+    if (BODY === undefined) return `<p class="tile__sub ins__p">Loading…</p>`;
+    if (BODY === null) return `<p class="tile__sub ins__p">Kept on your Mac only, so it isn't shown on this copy. Calories and body age use it.</p>`;
+    const sex = BODY.sex ? BODY.sex[0].toUpperCase() + BODY.sex.slice(1) : "—";
+    return `<dl class="tiles ins__tiles ins__body">
+      ${BODY.first_name ? "" : tile("Name", "—", "", "Add it for the greeting").replace('class="tile"', 'class="tile ins__wide"')}
+      ${tile("Sex", sex)}
+      ${tile("Age", BODY.age == null ? "—" : fmt(BODY.age), "", BODY.birth_year ? `born ${BODY.birth_year}` : "")}
+      ${tile("Weight", BODY.weight_kg == null ? "—" : fmt(BODY.weight_kg, BODY.weight_kg % 1 ? 1 : 0), "kg")}
+      ${tile("Height", BODY.height_cm == null ? "—" : fmt(BODY.height_cm), "cm")}
+    </dl>${BODY.missing?.length ? `<p class="tile__sub ins__p">Add the rest so calories and body age can use it.</p>` : ""}`;
+  }
+  async function loadBody() {
+    try {
+      const r = await fetch("/api/body", { headers: { "X-Vitals": "1" }, cache: "no-store" });
+      const j = r.ok ? await r.json().catch(() => null) : null;
+      BODY = j && "missing" in j ? j : null;
+    } catch { BODY = null; }
+    const box = document.getElementById("ins-body");
+    if (box) { box.innerHTML = bodyTiles(); window.vitalsMotion?.countIn?.(box); }
+    const nm = document.querySelector(".ins__name"), av = document.querySelector(".ins__avatar");
+    if (nm && BODY?.first_name) { nm.textContent = BODY.first_name; if (av) av.textContent = BODY.first_name[0].toUpperCase(); }
+  }
+  addEventListener("vitals:body", loadBody);
 
   /* ───────── routing and rendering ───────── */
   const PANELS = { overview, trends: null, workouts, profile };
@@ -273,6 +300,7 @@
     const scored = D.days.filter((d) => d.strain != null || d.hrv != null).length;
     $("#ins-eyebrow").textContent = prof ? "You" : `Your history · ${D.workouts.length} workouts · ${scored} scored ${scored === 1 ? "day" : "days"}`;
     if (p === "trends") trendTiles();
+    if (p === "profile") loadBody();
     if (p === "overview") { const s = $(".hm__scroll"); if (s) s.scrollLeft = s.scrollWidth; }
   }
   async function load() {
@@ -292,7 +320,10 @@
   }
 
   document.getElementById("insights")?.addEventListener("click", (e) => {
-    if (e.target.closest("[data-edit-body]")) window.vitalsOpenBody?.();
+    if (e.target.closest("[data-edit-body]")) {
+      const { first_name, sex, weight_kg, height_cm, birth_year } = BODY || {};
+      window.vitalsOpenBody?.(BODY ? { first_name, sex, weight_kg, height_cm, birth_year } : null);
+    }
   });
   document.getElementById("insights")?.addEventListener("change", (e) => {
     const t = e.target;

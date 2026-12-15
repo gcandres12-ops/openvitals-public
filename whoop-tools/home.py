@@ -34,6 +34,11 @@ def _dial(est):
             "inputs": est.get("inputs")}
 
 
+def _name(c):
+    r = c.execute("SELECT value FROM api_profile WHERE key='first_name'").fetchone()
+    return r[0] if r and r[0] else None
+
+
 def summary(c, now=None):
     now = now or time.time()
     today = dt.date.fromtimestamp(now)
@@ -81,6 +86,7 @@ def summary(c, now=None):
         bat = None
     return {
         "date": today.isoformat(),
+        "name": _name(c),                                    # for "Good afternoon, <name>"
         "streak": streak(c, today),
         "sleep": sl, "recovery": rc, "strain": st,
         "live": {"hr": live.get("hr") if fresh else None, "fresh": fresh},

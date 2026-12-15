@@ -153,12 +153,19 @@ test("a synthetic week fills Home, Sleep, Activity and Trends", async () => {
 
   // body data from the app's dialog, then calories and body age
   const rb = await worker.fetch(new Request("https://her.example/api/body", { method: "POST", headers: { cookie: c, "x-vitals": "1", "content-type": "application/json" },
-    body: JSON.stringify({ sex: "female", weight_kg: "58", height_cm: "165", birth_year: "1996" }) }), env, ctx);
+    body: JSON.stringify({ first_name: "  Sam  ", sex: "female", weight_kg: "58", height_cm: "165", birth_year: "1996" }) }), env, ctx);
   assert.equal(rb.status, 200);
   [, h] = await get("/api/home", c);
   assert.ok(h.vitals.calories.value > 0 && h.vitals.calories.so_far, JSON.stringify(h.vitals.calories));
   assert.equal(h.body_age.ready, true, JSON.stringify(h.body_age));
   assert.equal(h.body_age.factors.length, 5);
+  assert.equal(h.name, "Sam");                                   // the greeting's name
+  // Profile reads it back (signed in, with the app's header)
+  const bodyGet = (headers) => worker.fetch(new Request("https://her.example/api/body", { headers }), env, ctx);
+  assert.equal((await bodyGet({ "x-vitals": "1" })).status, 401);
+  const bg = await (await bodyGet({ cookie: c, "x-vitals": "1" })).json();
+  assert.deepEqual([bg.first_name, bg.sex, bg.weight_kg, bg.height_cm, bg.birth_year, bg.missing], ["Sam", "female", 58, 165, 1996, []]);
+  assert.equal(bg.age, new Date().getUTCFullYear() - 1996);
 
   // summary: what Sleep, Activity and Trends draw
   const [, s] = await get("/api/summary", c);

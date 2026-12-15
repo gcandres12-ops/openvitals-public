@@ -33,7 +33,8 @@
   function render(h) {
     $("#home-date").textContent = dLong.format(new Date(h.date + "T12:00"));
     const hr = new Date().getHours();
-    const greet = hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening";
+    const name = (h.name || "").split(" ")[0];
+    const greet = (hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening") + (name ? `, ${name}` : "");
     window.vitalsMotion ? window.vitalsMotion.reveal($("#home-title"), greet) : ($("#home-title").textContent = greet);
     $("#home-streak-n").textContent = h.streak;
 
@@ -170,14 +171,15 @@
   }
 
   let bodyDlg = null;
-  function openBody() {
+  function openBody(prefill) {
     if (!bodyDlg) {
       bodyDlg = document.createElement("dialog");
       bodyDlg.className = "bd";
       bodyDlg.setAttribute("aria-labelledby", "bd-h");
       bodyDlg.innerHTML = `<form method="dialog" class="bd__form" novalidate>
-          <h2 id="bd-h" class="bd__title">Your body data</h2>
-          <p class="bd__lead">${SITE?.kind === "health" ? "Calories and body age need these. They are kept in this site's own database." : "Calories and body age need these. They stay on this Mac; the phone site only gets what is worked out from them."}</p>
+          <h2 id="bd-h" class="bd__title">About you</h2>
+          <p class="bd__lead">${SITE?.kind === "health" ? "Your name is for the greeting. Calories and body age need the rest. All of it is kept in this site's own database." : "Your name is for the greeting, here and on the phone site. Calories and body age need the rest, which stays on this Mac; the phone site only gets what is worked out from it."}</p>
+          <label class="bd__f"><span>Name</span><input name="first_name" type="text" autocomplete="given-name" maxlength="40" placeholder="Optional, for the greeting"></label>
           <label class="bd__f"><span>Sex</span><select name="sex" required><option value="">Choose</option><option value="male">Male</option><option value="female">Female</option></select></label>
           <label class="bd__f"><span>Weight</span><span class="bd__in"><input name="weight_kg" type="number" inputmode="decimal" autocomplete="off" min="25" max="300" step="0.1" required><em>kg</em></span></label>
           <label class="bd__f"><span>Height</span><span class="bd__in"><input name="height_cm" type="number" inputmode="numeric" autocomplete="off" min="100" max="250" step="1" required><em>cm</em></span></label>
@@ -191,7 +193,7 @@
       f.addEventListener("submit", async (e) => {
         e.preventDefault();
         err.hidden = true;
-        if (!f.checkValidity()) { err.textContent = "Fill in all four, within sensible ranges."; err.hidden = false; return; }
+        if (!f.checkValidity()) { err.textContent = "Fill in sex, weight, height and year of birth, within sensible ranges."; err.hidden = false; return; }
         const body = Object.fromEntries(new FormData(f));
         await (window.vitalsBusy || ((b, fn) => fn()))(e.submitter, async () => { try {
           const r = await fetch("/api/body", { method: "POST", headers: { "X-Vitals": "1", "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -199,10 +201,14 @@
           const j = await r.json().catch(() => ({}));
           if (!r.ok) throw new Error(j.error || "Couldn't save.");
           bodyDlg.close();
-          window.vitalsMotion?.toast("Body data saved. Calories update in a moment.", "ok");
+          window.vitalsMotion?.toast("Saved. Calories update in a moment.", "ok");
+          dispatchEvent(new CustomEvent("vitals:body"));
           load();
         } catch (ex) { err.textContent = ex.message; err.hidden = false; } });
       });
+    }
+    if (prefill && typeof prefill === "object") {
+      for (const [k, v] of Object.entries(prefill)) { const f = bodyDlg.querySelector(`[name="${k}"]`); if (f && v != null) f.value = v; }
     }
     bodyDlg.showModal();
   }

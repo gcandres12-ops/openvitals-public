@@ -48,12 +48,34 @@ async function ingest(req, env) {
 
 async function body(req, env) {
   if (req.headers.get("x-vitals") !== "1") return json({ error: "missing header" }, 403);
+  if (req.method === "GET") {                       // Profile reads it back
+    await ensureSchema(env.DB);
+    const { results } = await env.DB.prepare(`SELECT key, value FROM api_profile WHERE key IN (${BODY_FIELDS.map(() => "?").join(",")})`).bind(...BODY_FIELDS).all();
+    const rows = Object.fromEntries(results.map((r) => [r.key, r.value]));
+    const out = {};
+    for (const k of BODY_FIELDS) {
+      let v = null;
+      try { v = rows[k] == null ? null : cleanBody(k, rows[k]); } catch { v = null; }
+      out[k] = v == null ? null : k === "sex" ? v : Number(v);
+    }
+    out.age = out.birth_year ? new Date().getUTCFullYear() - out.birth_year : null;
+    out.missing = BODY_FIELDS.filter((k) => out[k] == null);
+    out.first_name = (await env.DB.prepare("SELECT value FROM api_profile WHERE key='first_name'").first("value")) || null;
+    return json(out);
+  }
   let b;
   try { b = await req.json(); } catch { return json({ error: "expected JSON" }, 400); }
   const rows = [];
   try { for (const k of BODY_FIELDS) rows.push([k, cleanBody(k, b[k])]); } catch (e) { return json({ error: e.message }, 400); }
   await ensureSchema(env.DB);
-  await env.DB.batch(rows.map(([k, v]) => env.DB.prepare("INSERT OR REPLACE INTO api_profile (key, value) VALUES (?, ?)").bind(k, v)));
+  const stmts = rows.map(([k, v]) => env.DB.prepare("INSERT OR REPLACE INTO api_profile (key, value) VALUES (?, ?)").bind(k, v));
+  if ("first_name" in b) {                       // the name in the greeting (dashboard.py does the same)
+    const name = String(b.first_name ?? "").split(/\s+/).filter(Boolean).join(" ").slice(0, 40);
+    if (/[\u0000-\u001f]/.test(name)) return json({ error: "first_name has characters that can't be shown" }, 400);
+    stmts.push(name ? env.DB.prepare("INSERT OR REPLACE INTO api_profile (key, value) VALUES ('first_name', ?)").bind(name)
+      : env.DB.prepare("DELETE FROM api_profile WHERE key='first_name'"));
+  }
+  await env.DB.batch(stmts);
   await rescore(env);
   return json({ ok: true });
 }
@@ -97,7 +119,7 @@ export default {
     if (path === "/api/ingest") return ingest(req, env);
     if (path === "/api/body" || path === "/api/sync") {
       if (!(await authed(req, env))) return json({ error: "sign in" }, 401);
-      if (path === "/api/body") return req.method === "POST" ? body(req, env) : json({ error: "POST" }, 405);
+      if (path === "/api/body") return req.method === "POST" || req.method === "GET" ? body(req, env) : json({ error: "GET or POST" }, 405);
       return sync(req, env);
     }
     let res = await app.fetch(req, env, ctx);
