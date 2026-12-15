@@ -418,13 +418,11 @@ body[data-view="home"] .hv { display: none; }
   .dial__sub { font-size: 0.6875rem; }
   .dial__track, .dial__value { stroke-width: 10; }
   .home__grid { grid-template-columns: 1fr; gap: 14px; }
-  .tabbar { grid-template-columns: repeat(3, 1fr); align-items: center; }
   .tabbar__add { justify-self: center; width: 48px; height: 48px; border-radius: 50%; border: 0; cursor: pointer;
     display: grid; place-items: center; background: var(--accent); color: var(--accent-ink);
     transition: transform 140ms var(--ease-out); -webkit-tap-highlight-color: transparent; }
   .tabbar__add svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
   .tabbar__add:active { transform: scale(0.94); }
-  .tabbar a[data-tab="home"][aria-current] { color: var(--text); }
 }
 .tabbar__add { display: none; }
 @media (max-width: 760px) { .tabbar__add { display: grid; } }
@@ -651,11 +649,7 @@ body[data-sub="profile"] .ins .home__head { margin-bottom: 24px; }
   .ins__chart { height: 220px; }
   .ins__controls .seg { max-width: 100%; overflow-x: auto; }
 }
-/* the tab bar: Activity, Home, Insights, held close around the round Home button */
-@media (max-width: 900px) {
-  .tabbar { grid-template-columns: repeat(3, 76px); grid-auto-flow: row; justify-content: center; column-gap: 20px; padding-left: 4px; padding-right: 4px; }
-  .tabbar a { font-size: 0.625rem; }
-}
+
 @media (max-width: 420px) {
   .ins__tabs a { padding: 0 8px; font-size: 0.6875rem; letter-spacing: 0.03em; }
 }
@@ -664,7 +658,7 @@ body[data-sub="profile"] .ins .home__head { margin-bottom: 24px; }
 /* retired pages: My Day (#today), Day (#overview) and the live heart view stay out of sight */
 #today.section, #overview.section, .nav a[data-view="heart"] { display: none !important; }
 body[data-view="dash"] main > .section { display: none; }
-body[data-page="sleep"] main > #sleep, body[data-page="activity"] main > #activity,
+body[data-page="sleep"] main > #sleep, body[data-page="activity"] main > #activity { display: block; }
 /* Device lives inside Profile now */
 .ins__device { display: none; margin-top: 20px; }
 body[data-sub="profile"] .ins__device { display: block; }
@@ -881,16 +875,6 @@ body[data-page="profile"] .side__profile { color: var(--text); border-color: var
   .side__tools { grid-column: 2; }
 }
 
-/* Phone tab bar: Activity, Sleep, Home (the round button in the middle), Insights, Trends.
-   Workouts are added from Activity, as on the desktop. */
-@media (max-width: 760px) {
-  .tabbar a.tabbar__home { justify-self: center; align-self: center; width: 52px; height: 52px; gap: 0; border-radius: 50%;
-    background: var(--accent); color: var(--accent-ink); font-size: 0; transition: transform 140ms var(--ease-out); }
-  .tabbar a.tabbar__home svg { width: 24px; height: 24px; stroke-width: 1.9; }
-  .tabbar a.tabbar__home[aria-current] { color: var(--accent-ink); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 28%, transparent); }
-  .tabbar a.tabbar__home:active { transform: scale(0.94); }
-}
-
 /* the date and greeting only on Home; other pages start with their own title */
 body[data-view="dash"] .topbar { display: none; }
 
@@ -1090,3 +1074,29 @@ canvas:not([style]) { background: var(--surface-2); border-radius: 8px; animatio
 .confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 1001; }
 :is(a, button):hover > .m-arrow--down { transform: translateY(2px); }
 .home__title[aria-label] { white-space: normal; }
+
+/* ───────── Phone tab bar: Home, Sleep, Activity, Insights ─────────
+   A floating rounded bar, four equal tabs; the current one gets an accent pill behind its icon. */
+@media (max-width: 900px) {
+  .tabbar {
+    left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom));
+    grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-flow: row; align-items: center; gap: 4px;
+    padding: 6px; border: 1px solid var(--border); border-radius: 24px;
+    background: color-mix(in srgb, var(--surface) 86%, transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
+    box-shadow: 0 10px 30px -12px rgb(0 0 0 / 0.55);
+  }
+  :root[data-theme="light"] .tabbar { box-shadow: 0 10px 30px -14px rgb(0 0 0 / 0.25); }
+  .tabbar a { height: 56px; gap: 3px; border-radius: 18px; color: var(--text-3); font-size: 0.6875rem; letter-spacing: 0.01em;
+    transition: color 160ms var(--ease-out); }
+  .tabbar__ic { display: grid; place-items: center; width: 52px; height: 30px; border-radius: 15px;
+    transition: background-color 200ms var(--ease-out), transform 160ms var(--ease-out); }
+  .tabbar svg { width: 22px; height: 22px; stroke-width: 1.6; }
+  .tabbar a[aria-current] { color: var(--text); }
+  .tabbar a[aria-current] .tabbar__ic { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent); }
+  .tabbar a[aria-current] svg { stroke-width: 1.9; }
+  .tabbar a:active .tabbar__ic { transform: scale(0.92); }
+  .page { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
+  .home, .ins { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) { .tabbar a, .tabbar__ic { transition: none; } }
