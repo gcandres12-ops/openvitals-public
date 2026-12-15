@@ -3,3 +3,8 @@ dist/
 .wrangler/
 node_modules/
 .dev.vars
+# the HLTH site (deploy-hlth.sh): built assets and its generated password and ingest token
+dist-hlth/
+hlth/.dash_password
+hlth/.ingest_token
+hlth/.wrangler/
