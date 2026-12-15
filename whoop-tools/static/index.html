@@ -35,20 +35,20 @@
 </style>
 <link rel="preload" href="/static/funnel-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/static/funnel-display.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/static/app.css?v=57">
-<link rel="stylesheet" href="/static/sport.css?v=57">
+<link rel="stylesheet" href="/static/app.css?v=59">
+<link rel="stylesheet" href="/static/sport.css?v=59">
 <script src="/static/chart.umd.js" defer></script>
-<script src="/static/motion.js?v=57" defer></script>
-<script src="/static/app.js?v=57" defer></script>
-<script src="/static/heart.js?v=57" defer></script>
-<script src="/static/stress.js?v=57" defer></script>
-<script src="/static/training.js?v=57" defer></script>
-<script src="/static/home.js?v=57" defer></script>
-  <script src="/static/bodyage3d.js?v=57" defer></script>
-<script src="/static/insights.js?v=57" defer></script>
-<script src="/static/sleep.js?v=57" defer></script>
-<script src="/static/dayview.js?v=57" defer></script>
-<script src="/static/workoutview.js?v=57" defer></script>
+<script src="/static/motion.js?v=59" defer></script>
+<script src="/static/app.js?v=59" defer></script>
+<script src="/static/heart.js?v=59" defer></script>
+<script src="/static/stress.js?v=59" defer></script>
+<script src="/static/training.js?v=59" defer></script>
+<script src="/static/home.js?v=59" defer></script>
+  <script src="/static/bodyage3d.js?v=59" defer></script>
+<script src="/static/insights.js?v=59" defer></script>
+<script src="/static/sleep.js?v=59" defer></script>
+<script src="/static/dayview.js?v=59" defer></script>
+<script src="/static/workoutview.js?v=59" defer></script>
 </head>
 <body>
 <div id="splash" aria-hidden="true"><img src="/static/brand/vitals-v.svg" alt="" width="96" height="96"></div>
@@ -598,26 +598,26 @@
               <span class="status-chip" id="load-chip" data-zone="none"><span class="status__icon" aria-hidden="true"></span><span id="load-chip-text">—</span></span>
             </header>
             <div class="load">
-              <div class="load__ring">
-                <div class="ring ring--load" id="load-ring">
-                  <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="ring__track" cx="60" cy="60" r="52"/><circle class="ring__value" id="load-ring-v" cx="60" cy="60" r="52" stroke-dasharray="0 400"/></svg>
-                  <div class="ring__label"><div class="ring__stack"><span class="ring__num" id="load-ratio">—</span><span class="ring__cap">7 d : 4 wk</span></div></div>
-                </div>
-              </div>
+              <dl class="pmc" aria-label="Fitness, fatigue and form">
+                <div class="pmc__item" data-k="fitness"><dt>Fitness</dt><dd><span class="load__big" id="load-fitness">—</span><small id="load-fitness-d"></small></dd></div>
+                <div class="pmc__item" data-k="fatigue"><dt>Fatigue</dt><dd><span class="load__big" id="load-fatigue">—</span></dd></div>
+                <div class="pmc__item" data-k="form"><dt>Form</dt><dd><span class="load__big" id="load-form">—</span></dd></div>
+              </dl>
               <dl class="load__stats">
-                <div><dt>This week</dt><dd><span class="load__big" id="load-acute">—</span><small>effort</small></dd></div>
-                <div><dt>Weekly average · last 4 wk</dt><dd><span class="load__big" id="load-chronic">—</span><small>effort</small></dd></div>
-                <div><dt>Running · this week</dt><dd><span class="load__big" id="load-run">—</span><small>km</small></dd></div>
-                <div><dt>Cycling · this week</dt><dd><span class="load__big" id="load-ride">—</span><small>km</small></dd></div>
-                <div><dt>Time · this week</dt><dd><span class="load__big" id="load-hours">—</span><small>h</small></dd></div>
-                <div><dt>Readiness</dt><dd><span class="load__big load__big--word" id="load-ready">—</span></dd></div>
+                <div class="load__total"><dt>Training · since Monday</dt><dd><span class="load__big" id="load-hours">—</span><small>h</small><small class="load__n" id="load-sessions"></small></dd></div>
+                <div><dt><span class="swatch" style="--c:var(--m-swim)"></span>Swim</dt><dd><span class="load__big" id="load-swim">—</span><small>km</small></dd></div>
+                <div><dt><span class="swatch" style="--c:var(--m-ride)"></span>Cycling</dt><dd><span class="load__big" id="load-ride">—</span><small>h</small></dd></div>
+                <div><dt><span class="swatch" style="--c:var(--m-run)"></span>Running</dt><dd><span class="load__big" id="load-run">—</span><small>km</small></dd></div>
+                <div><dt><span class="swatch" style="--c:var(--m-gym)"></span>Gym</dt><dd><span class="load__big" id="load-gym">—</span><small>h</small></dd></div>
               </dl>
               <div class="load__chart">
-                <p class="load__label">Weekly effort · 4 weeks</p>
-                <div class="chart chart--load"><canvas id="c-load" role="img" aria-label="Weekly Relative Effort, last 4 weeks, running and cycling"></canvas></div>
+                <p class="load__label">Weekly effort · Monday to Sunday</p>
+                <div class="chart chart--load"><canvas id="c-load" role="img" aria-label="Weekly Relative Effort, last 4 weeks, by sport"></canvas></div>
                 <ul class="legend" aria-label="Chart key">
-                  <li><span class="swatch" style="--c:var(--m-run)"></span>Running</li>
+                  <li><span class="swatch" style="--c:var(--m-swim)"></span>Swim</li>
                   <li><span class="swatch" style="--c:var(--m-ride)"></span>Cycling</li>
+                  <li><span class="swatch" style="--c:var(--m-run)"></span>Running</li>
+                  <li><span class="swatch" style="--c:var(--m-gym)"></span>Gym</li>
                 </ul>
               </div>
             </div>
