@@ -100,7 +100,7 @@ def body_age(c, now):
     try:
         import bodyage
         out = dict(bodyage.get(c, now))
-        out.pop("_at", None)
+        out.pop("_at", None); out.pop("_in", None)
         return out
     except Exception as ex:
         print("body age error:", ex)

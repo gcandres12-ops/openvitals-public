@@ -51,8 +51,8 @@ class TestCompute(unittest.TestCase):
         for i in range(n):
             d = TODAY - dt.timedelta(days=i)
             onset = time.mktime((d.year, d.month, d.day, 0, 0, 0, 0, 0, -1)) - 3600 + (i % 2) * mid_jitter_min * 60
-            self.c.execute("INSERT INTO daily_night(date, rhr) VALUES(?, ?)", (d.isoformat(), rhr))
-            self.c.execute("INSERT INTO sleep_night(date, onset, wake, asleep_s, status) VALUES(?,?,?,?, 'done')",
+            self.c.execute("INSERT OR REPLACE INTO daily_night(date, rhr) VALUES(?, ?)", (d.isoformat(), rhr))
+            self.c.execute("INSERT OR REPLACE INTO sleep_night(date, onset, wake, asleep_s, status) VALUES(?,?,?,?, 'done')",
                            (d.isoformat(), onset, onset + hours * 3600 + 1800, hours * 3600))
 
     def test_needs_a_year_of_birth(self):
@@ -103,14 +103,28 @@ class TestCompute(unittest.TestCase):
         self.assertEqual(st["value"], "45 min/week")
         self.assertLess(st["years"], 0)
 
+    def test_cache_dropped_when_a_night_changes(self):
+        self.c.execute("INSERT INTO api_profile(key, value) VALUES('birth_year', '1990')")
+        self.nights(4)
+        self.assertEqual(next(f for f in bodyage.get(self.c, NOW)["factors"] if f["key"] == "sleep")["learning"], "4 of 5 nights")
+        self.nights(5)                                          # a fifth night is stored a minute later
+        out = bodyage.get(self.c, NOW + 60)
+        self.assertTrue(next(f for f in out["factors"] if f["key"] == "sleep")["ok"])
+
     def test_get_caches(self):
         self.c.execute("INSERT INTO api_profile(key, value) VALUES('birth_year', '1990')")
         self.nights(3)
         a = bodyage.get(self.c, NOW)
-        self.c.execute("DELETE FROM daily_night")
-        self.assertEqual(bodyage.get(self.c, NOW + 60)["body_age"], a["body_age"])
-        self.assertFalse(bodyage.get(self.c, NOW + bodyage.CACHE_S + 1)["ready"])
-
+        calls = []
+        orig = bodyage.compute
+        bodyage.compute = lambda c, now=None: calls.append(now) or orig(c, now)
+        try:
+            self.assertEqual(bodyage.get(self.c, NOW + 60)["body_age"], a["body_age"])
+            self.assertEqual(calls, [])                         # nothing changed: the cached copy
+            bodyage.get(self.c, NOW + bodyage.CACHE_S + 1)
+            self.assertEqual(len(calls), 1)                     # too old: worked out again
+        finally:
+            bodyage.compute = orig
 
 if __name__ == "__main__":
     unittest.main()

@@ -599,6 +599,46 @@ class DecodeTest(unittest.TestCase):
         return ([tuple(r) for r in c.execute("SELECT rtc,subsystem,message FROM device_logs ORDER BY rowid")],
                 [tuple(r) for r in c.execute("SELECT rtc,soc_pct FROM device_soc ORDER BY rtc")])
 
+    def test_drain_saving_mid_pass_doesnt_skip_decode(self):
+        """Decode holds the write lock from the start of a pass, so a drain batch saved part-way
+        through waits its turn. Without that, a section that had read (SAVEPOINT, SELECT) and then
+        wrote after the batch landed failed at once with "database is locked": SQLite won't let a
+        stale snapshot write, whatever the busy timeout. That skipped the heart-rate history."""
+        import contextlib, io, sqlite3
+        c = db.connect()
+        c.execute("DELETE FROM ble_raw"); c.execute("DELETE FROM sync_state"); c.commit()
+        fr = self.frames()
+        self.load(fr[:1], c)
+        decode.run(quiet=True)                              # sets the watermark
+        self.load(fr[1:], c)
+        drain = db.connect()
+        drain.execute("PRAGMA busy_timeout=0")
+        waited = []
+        orig = decode._fromhex
+
+        def mid_pass(h):
+            if waited or getattr(mid_pass, "done", False):
+                return orig(h)
+            mid_pass.done = True
+            try:
+                drain.execute("INSERT INTO ble_raw(ts,channel,ptype,hex) VALUES(0,'0005',50,'32')")
+                drain.commit()
+            except sqlite3.OperationalError:
+                drain.rollback()
+                waited.append(True)                         # the batch waits for decode
+            return orig(h)
+        decode._fromhex = mid_pass
+        out = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(out):
+                decode.run(quiet=True)
+        finally:
+            decode._fromhex = orig
+            drain.close()
+        self.assertNotIn("skipped", out.getvalue())
+        self.assertEqual(waited, [True])
+        self.assertTrue(c.execute("SELECT COUNT(*) FROM device_logs").fetchone()[0] > 0)
+
     def test_incremental_matches_full(self):
         c = db.connect()
         c.execute("DELETE FROM ble_raw"); c.execute("DELETE FROM sync_state"); c.commit()

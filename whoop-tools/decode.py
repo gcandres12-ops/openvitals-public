@@ -333,6 +333,14 @@ def _run(c, full, quiet, force):
     """
     c.executescript(EXTRA)
     db.add_columns(c, [("device_soc", "seen", "REAL")])
+    # Take the write lock before reading. A pass that reads first and writes later fails at once
+    # ("database is locked", no 30 s wait) if the daemon saves a drain batch in between: SQLite
+    # can't let a reader write on a snapshot that is out of date. That skipped the heart-rate
+    # history 12 times in four days, during morning drains, and left last night half read.
+    # A pass takes well under a second, so the drain's next batch only waits that long.
+    if c.in_transaction:
+        c.commit()
+    c.execute("BEGIN IMMEDIATE")
     last = db.get_state(c, "decode_rowid")
     if full and not force and c.execute("SELECT 1 FROM raw_archive LIMIT 1").fetchone():
         # the raw frames behind older logs/battery rows now live in R2, not here

@@ -208,17 +208,30 @@ def compute(c, now=None):
             "learning": [x["name"] for x in f if not x["ok"]], "computed_at": now}
 
 
+def _inputs(c):
+    """Changes whenever a night is stored or recomputed, a resting heart rate is added or the year of
+    birth changes: the cache is dropped then, not up to CACHE_S later."""
+    def one(sql):
+        try:
+            return c.execute(sql).fetchone()[0]
+        except Exception:
+            return None
+    return [one("SELECT MAX(computed_at) FROM sleep_night"), one("SELECT COUNT(*) FROM sleep_night WHERE status='done'"),
+            one("SELECT COUNT(rhr) FROM daily_night"), one("SELECT value FROM api_profile WHERE key='birth_year'")]
+
+
 def get(c, now=None):
-    """compute(), at most every CACHE_S (Home asks every 15 s)."""
+    """compute(), at most every CACHE_S (Home asks every 15 s), or sooner when its inputs change."""
     now = now or time.time()
     try:
         cached = json.loads(db.get_state(c, STATE) or "null")
     except ValueError:
         cached = None
-    if cached and now - cached.get("_at", 0) < CACHE_S:
+    key = _inputs(c)
+    if cached and now - cached.get("_at", 0) < CACHE_S and cached.get("_in") == key:
         return cached
     out = compute(c, now)
-    out["_at"] = now
+    out["_at"], out["_in"] = now, key
     db.set_state(c, STATE, json.dumps(out))
     c.commit()
     return out
