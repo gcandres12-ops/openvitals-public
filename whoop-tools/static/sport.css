@@ -232,16 +232,16 @@ code, .log { font-family: var(--mono); }
 
 /* ───────── Training load card ───────── */
 .load { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.1fr) minmax(0, 1.4fr); gap: 32px; align-items: stretch; }
-:root { --m-gym: #f5a524; --m-fitness: #2f8cff; --m-fatigue: #ff5c93; }
-:root[data-theme="light"] { --m-gym: #b86e00; --m-fitness: #1f6fe0; --m-fatigue: #d6336c; }
+:root { --m-gym: #f5a524; --m-fitness: #2f8cff; --m-fatigue: #ec4677; --m-form: #bd8c00; }
+:root[data-theme="light"] { --m-gym: #b86e00; --m-fitness: #1f6fe0; --m-fatigue: #d6336c; --m-form: #b07d00; }
 .pmc { display: grid; grid-template-rows: repeat(3, auto); gap: 18px; margin: 0; align-content: center; }
 .pmc__item { padding-left: 14px; border-left: 3px solid var(--pc, var(--border)); }
 .pmc__item[data-k="fitness"] { --pc: var(--m-fitness); }
 .pmc__item[data-k="fatigue"] { --pc: var(--m-fatigue); }
-.pmc__item[data-k="form"] { --pc: var(--zc, var(--text-3)); }
-.card--load[data-zone="good"] .pmc__item[data-k="form"] { --zc: var(--good); }
-.card--load[data-zone="fair"] .pmc__item[data-k="form"] { --zc: var(--fair); }
-.card--load[data-zone="low"] .pmc__item[data-k="form"] { --zc: var(--low); }
+.pmc__item[data-k="form"] { --pc: var(--m-form); }
+.pmc-chart { display: flex; flex-direction: column; gap: 10px; margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--border); }
+.chart--pmc { height: 240px; }
+.swatch--dash { height: 2px; width: 12px; border-radius: 0; background: repeating-linear-gradient(90deg, var(--c) 0 4px, transparent 4px 7px); }
 .pmc dt, .load__stats dt { font-family: var(--mono); font-size: 0.6875rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3); display: flex; align-items: center; gap: 6px; }
 .pmc dd { margin: 6px 0 0; display: flex; align-items: baseline; gap: 8px; }
 .pmc dd small { font-family: var(--mono); font-size: 0.6875rem; color: var(--text-3); }

@@ -35,20 +35,20 @@
 </style>
 <link rel="preload" href="/static/funnel-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/static/funnel-display.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/static/app.css?v=59">
-<link rel="stylesheet" href="/static/sport.css?v=59">
+<link rel="stylesheet" href="/static/app.css?v=60">
+<link rel="stylesheet" href="/static/sport.css?v=60">
 <script src="/static/chart.umd.js" defer></script>
-<script src="/static/motion.js?v=59" defer></script>
-<script src="/static/app.js?v=59" defer></script>
-<script src="/static/heart.js?v=59" defer></script>
-<script src="/static/stress.js?v=59" defer></script>
-<script src="/static/training.js?v=59" defer></script>
-<script src="/static/home.js?v=59" defer></script>
-  <script src="/static/bodyage3d.js?v=59" defer></script>
-<script src="/static/insights.js?v=59" defer></script>
-<script src="/static/sleep.js?v=59" defer></script>
-<script src="/static/dayview.js?v=59" defer></script>
-<script src="/static/workoutview.js?v=59" defer></script>
+<script src="/static/motion.js?v=60" defer></script>
+<script src="/static/app.js?v=60" defer></script>
+<script src="/static/heart.js?v=60" defer></script>
+<script src="/static/stress.js?v=60" defer></script>
+<script src="/static/training.js?v=60" defer></script>
+<script src="/static/home.js?v=60" defer></script>
+  <script src="/static/bodyage3d.js?v=60" defer></script>
+<script src="/static/insights.js?v=60" defer></script>
+<script src="/static/sleep.js?v=60" defer></script>
+<script src="/static/dayview.js?v=60" defer></script>
+<script src="/static/workoutview.js?v=60" defer></script>
 </head>
 <body>
 <div id="splash" aria-hidden="true"><img src="/static/brand/vitals-v.svg" alt="" width="96" height="96"></div>
@@ -620,6 +620,15 @@
                   <li><span class="swatch" style="--c:var(--m-gym)"></span>Gym</li>
                 </ul>
               </div>
+            </div>
+            <div class="pmc-chart">
+              <p class="load__label">Fitness, fatigue and form · last 90 days</p>
+              <div class="chart chart--pmc"><canvas id="c-pmc" role="img" aria-label="Fitness, fatigue and form by day, last 90 days"></canvas></div>
+              <ul class="legend" aria-label="Chart key">
+                <li><span class="swatch" style="--c:var(--m-fitness)"></span>Fitness</li>
+                <li><span class="swatch" style="--c:var(--m-fatigue)"></span>Fatigue</li>
+                <li><span class="swatch swatch--dash" style="--c:var(--m-form)"></span>Form</li>
+              </ul>
             </div>
             <p class="fine" id="load-note"></p>
           </article>

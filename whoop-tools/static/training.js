@@ -9,7 +9,67 @@
   const fmt = (v, d = 0) => (v == null ? "—" : Number(v).toLocaleString(undefined, { maximumFractionDigits: d, minimumFractionDigits: d }));
   const FORM = { risk: "low", optimal: "good", neutral: "none", fresh: "good", transition: "fair" };
   const READY = { primed: "good", balanced: "good", strained: "fair", rundown: "low", learning: "none" };
-  let chart = null, data = null;
+  let chart = null, pmcChart = null, data = null;
+
+  // the three line names at their right-hand ends, nudged apart so they never overlap
+  const endLabels = {
+    id: "endLabels",
+    afterDatasetsDraw(c) {
+      const { ctx, chartArea } = c;
+      const items = c.data.datasets.map((d, i) => {
+        const pts = c.getDatasetMeta(i).data, p = pts[pts.length - 1];
+        return p && { y: p.y, x: p.x, text: d.label };
+      }).filter(Boolean).sort((a, b) => a.y - b.y);
+      for (let i = 1; i < items.length; i++) items[i].y = Math.max(items[i].y, items[i - 1].y + 13);
+      ctx.save();
+      ctx.font = `500 10px ${tok("--mono") || "monospace"}`;
+      ctx.fillStyle = tok("--text-2");
+      ctx.textBaseline = "middle";
+      for (const it of items) ctx.fillText(it.text, chartArea.right + 8, Math.min(it.y, chartArea.bottom));
+      ctx.restore();
+    },
+  };
+  // a thin vertical line under the pointer
+  const crosshair = {
+    id: "crosshair",
+    afterDraw(c) {
+      const a = c.tooltip?.getActiveElements?.() || [];
+      if (!a.length) return;
+      const { ctx, chartArea } = c, x = a[0].element.x;
+      ctx.save(); ctx.strokeStyle = tok("--border-strong") || tok("--text-3"); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x, chartArea.top); ctx.lineTo(x, chartArea.bottom); ctx.stroke(); ctx.restore();
+    },
+  };
+
+  function drawPmc() {
+    const P = data && data.load && data.load.pmc;
+    const canvas = $("#c-pmc");
+    if (!P || !P.length || !window.Chart || !canvas) return;
+    const t3 = tok("--text-3"), grid = tok("--grid");
+    const font = { family: tok("--mono") || getComputedStyle(document.body).fontFamily, size: 10 };
+    const labels = P.map((d) => new Date(d.day + "T12:00").toLocaleDateString(undefined, { day: "numeric", month: "short" }));
+    const line = (label, key, c, extra = {}) => ({ label, data: P.map((d) => d[key]), borderColor: tok(c), backgroundColor: tok(c),
+      borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, pointHoverBorderWidth: 2, pointHoverBorderColor: tok("--surface"), tension: 0.25, ...extra });
+    pmcChart?.destroy();
+    pmcChart = new Chart(canvas, {
+      type: "line",
+      data: { labels, datasets: [line("Fitness", "fitness", "--m-fitness"), line("Fatigue", "fatigue", "--m-fatigue"),
+        line("Form", "form", "--m-form", { borderDash: [5, 3] })] },
+      options: {
+        responsive: true, maintainAspectRatio: false, layout: { padding: { right: 56 } },
+        animation: matchMedia("(prefers-reduced-motion: reduce)").matches ? false : { duration: 600 },
+        interaction: { mode: "index", intersect: false },
+        plugins: { legend: { display: false }, tooltip: { titleFont: font, bodyFont: font, boxWidth: 8, boxHeight: 8, usePointStyle: true,
+          callbacks: { label: (i) => ` ${i.dataset.label} ${i.dataset.label === "Form" && i.parsed.y > 0 ? "+" : ""}${fmt(i.parsed.y, 1)}` } } },
+        scales: {
+          x: { grid: { display: false }, border: { display: false }, ticks: { color: t3, font, maxRotation: 0, autoSkipPadding: 24, maxTicksLimit: 7 } },
+          y: { border: { display: false }, ticks: { color: t3, font, maxTicksLimit: 5 },
+            grid: { color: (c) => (c.tick && c.tick.value === 0 ? tok("--border-strong") || t3 : grid), lineWidth: (c) => (c.tick && c.tick.value === 0 ? 1.5 : 1) } },
+        },
+      },
+      plugins: [endLabels, crosshair],
+    });
+  }
 
   function draw() {
     const L = data && data.load;
@@ -72,6 +132,7 @@
       `Effort is Strava's Relative Effort, not TSS, so the numbers run lower than TrainingPeaks'. ${L.estimated} of ${L.sessions} sessions had none (manual swims, gym) and are estimated from their minutes. ` +
       `Last workout ${last} (${L.last.days_ago === 0 ? "today" : L.last.days_ago + " d ago"}). Totals and weeks run Monday to Sunday.${learn}`;
     draw();
+    drawPmc();
   }
 
   async function load() {
@@ -82,7 +143,7 @@
     if (!data) $("#load-card").hidden = true;   // e.g. the Cloudflare copy, which has no /api/training
   }
 
-  new MutationObserver(() => draw()).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  new MutationObserver(() => { draw(); drawPmc(); }).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", load); else load();
   setInterval(load, 5 * 60 * 1000);
 })();
