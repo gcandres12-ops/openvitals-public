@@ -1,0 +1,12 @@
+/* Loaded only on a site fed by Apple Health (see health-site.js): hides what needs the strap's
+   live Bluetooth link or its beat-to-beat data, which an Apple Health band can't give. */
+[data-site="health"] .home__live,
+[data-site="health"] .home__stress,
+[data-site="health"] #alarm-card,
+[data-site="health"] #wo-strava,
+[data-site="health"] #device,
+[data-site="health"] a[href="#device"],
+[data-site="health"] .sidecard__row:has(#side-ble),
+[data-site="health"] .sidecard__row:has(#side-bat) {
+  display: none !important;
+}

@@ -72,6 +72,24 @@ async function sync(req, env) {
   return json({ running: false, ok: last ? true : null, cloud: true, log: [said], finished: last ? last.ts : null });
 }
 
+// the browser tab and Home Screen name: vars SITE_TITLE (HLTH_SITE_TITLE at deploy), else "Vitals"
+const siteTitle = (env) => String(env.SITE_TITLE || "Vitals").slice(0, 60);
+const escHtml = (v) => v.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+/** The app page as the strap site ships it, marked as this kind of site: its title, a footer
+ *  without the strap, and static/health-site.{css,js}, which reword the strap/Mac/Strava text and
+ *  hide the cards that need the strap. */
+export function healthPage(html, env) {
+  const title = escHtml(siteTitle(env));
+  return html
+    .replace(/<html([^>]*)>/, '<html$1 data-site="health">')
+    .replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`)
+    .replace(/(<meta name="apple-mobile-web-app-title" content=")[^"]*/, `$1${title}`)
+    .replace(/<p>Personal tracking tool[^<]*<\/p>/, "<p>Personal tracking site. Scores are estimates from published methods, not the band maker's. Not a medical device; don't use it for clinical decisions.</p>")
+    .replace("<p>Vitals · local build</p>", "")
+    .replace("</head>", '<link rel="stylesheet" href="/static/health-site.css">\n<script src="/static/health-site.js" defer></script>\n</head>');
+}
+
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
@@ -90,7 +108,17 @@ export default {
       res = new Response(res.body, res);
       res.headers.set("set-cookie", cookie.replace(/;\s*Secure/i, ""));
     }
-    if (path === "/login" && (res.headers.get("content-type") || "").startsWith("text/html")) {
+    const type = res.headers.get("content-type") || "";
+    if ((path === "/" || path === "/index.html") && type.startsWith("text/html")) {
+      return new Response(healthPage(await res.text(), env), { status: res.status, headers: res.headers });
+    }
+    if (path === "/static/manifest.webmanifest" && res.ok) {
+      const m = JSON.parse(await res.text()), name = siteTitle(env);
+      Object.assign(m, { name, short_name: name, description: "Your sleep, recovery and strain, from your band through Apple Health.", start_url: "/#home" });
+      const h = new Headers(res.headers); h.delete("content-length");
+      return new Response(JSON.stringify(m), { status: res.status, headers: h });
+    }
+    if (path === "/login" && type.startsWith("text/html")) {
       const page = (await res.text()).replace("synced from your strap.", "from your band, through Apple Health.");
       return new Response(page, { status: res.status, headers: res.headers });
     }
