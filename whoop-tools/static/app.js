@@ -679,7 +679,7 @@
     const [c, path] = SPORT[key] || ["--text-3", '<path d="M13 3 5 13h6l-1 8 8-10h-6l1-8Z"/>'];
     return `<span class="activity__icon" style="--c:var(${c})" aria-hidden="true"><svg viewBox="0 0 24 24">${path}</svg></span>`;
   };
-  const SOURCE_LABEL = { whoop: "WHOOP", strava: "Strava", manual: "Manual", import: "Import" };
+  const SOURCE_LABEL = { whoop: "WHOOP", strava: "Strava", manual: "Manual", import: "Import", health: "Apple Health" };
   const SOURCE_CLS = { whoop: "src-whoop", strava: "src-strava", manual: "src-manual", import: "src-import" };
 
   function swimPace(distance_m, dur_ms) {

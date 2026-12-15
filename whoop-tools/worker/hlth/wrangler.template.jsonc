@@ -10,6 +10,6 @@
   "d1_databases": [{ "binding": "DB", "database_name": "__DBNAME__", "database_id": "__DBID__" }],
   // reruns the scores every hour, so today's strain and the date move on without new data
   "triggers": { "crons": ["17 * * * *"] },
-  "vars": { "TZ": "__TZ__", "HR_HOLD_MIN": "__HOLD__" },
+  "vars": { "TZ": "__TZ__", "HR_HOLD_MIN": "__HOLD__", "SITE_TITLE": "__TITLE__" },
   "observability": { "enabled": true }
 }

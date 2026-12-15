@@ -48,8 +48,9 @@ Do this with her, logged in to her own account. Nothing here uses your account, 
      `worker/hlth/.dash_password` and `worker/hlth/.ingest_token`. Both files are gitignored; open
      them to read the values. Give her the password, put the token in her Shortcut, then delete both files.
 
-   Optional settings: `HLTH_WORKER_NAME`, `HLTH_D1_NAME`, and `HLTH_HR_HOLD_MIN` (default 10: how many
-   minutes back one heart-rate reading may stand for, see below).
+   Optional settings: `HLTH_SITE_TITLE` (the browser tab and Home Screen name, default `Vitals`;
+   kept in her Worker's settings, not in this repo), `HLTH_WORKER_NAME`, `HLTH_D1_NAME`, and
+   `HLTH_HR_HOLD_MIN` (default 10: how many minutes back one heart-rate reading may stand for, see below).
 5. Open the `https://vitals-hlth.<her-subdomain>.workers.dev` URL it prints. On her iPhone, sign in,
    add the passkey it offers, then use Share > Add to Home Screen.
 6. On Home, tap "Add your body data" under Calories. Sex, weight, height and year of birth are kept
@@ -206,6 +207,7 @@ Check after the first few mornings that the night shows up.
 
   On `http://localhost` only, her Worker drops the cookie's `Secure` flag so the browser keeps it.
   A deployed site is https and keeps it.
-- Known gaps: the Heart/Today panel counts recorded time from per-second data, so with readings
-  minutes apart it shows almost none. The Device page and the "Resync strap" label still speak of
-  a strap. The resync button reruns the scores; new data only comes from the Shortcut.
+- Her pages: `hlth.js` serves the shared `static/index.html` with `data-site="health"`, the title
+  from `SITE_TITLE`, and `static/health-site.{css,js}`. Those reword the strap/Mac/Strava text as the
+  app writes it and hide what can't work without the strap (live heart rate, stress, the alarm, the
+  Device page). Your own site never loads them.

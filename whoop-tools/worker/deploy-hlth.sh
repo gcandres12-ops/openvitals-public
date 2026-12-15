@@ -10,7 +10,8 @@
 #   CLOUDFLARE_API_TOKEN   a token made in HER account (Workers Scripts:Edit, D1:Edit), or
 #                          `npx wrangler login` done as her
 #   HLTH_TZ                her time zone, e.g. Europe/Madrid
-# Optional: HLTH_WORKER_NAME (vitals-hlth), HLTH_D1_NAME (vitals-hlth), HLTH_HR_HOLD_MIN (10),
+# Optional: HLTH_SITE_TITLE (the browser tab and Home Screen name, default Vitals),
+#   HLTH_WORKER_NAME (vitals-hlth), HLTH_D1_NAME (vitals-hlth), HLTH_HR_HOLD_MIN (10),
 #   HLTH_DASH_PASSWORD and HLTH_INGEST_TOKEN (else made up once and kept in hlth/, gitignored).
 #
 # It refuses to touch your own site: the account, token, Worker name and D1 database must all
@@ -21,10 +22,12 @@ MODE="${1:-deploy}"
 NAME="${HLTH_WORKER_NAME:-vitals-hlth}"
 DBNAME="${HLTH_D1_NAME:-vitals-hlth}"
 HOLD="${HLTH_HR_HOLD_MIN:-10}"
+TITLE="${HLTH_SITE_TITLE:-Vitals}"
 TZNAME="${HLTH_TZ:-}"
 WR="npx -y wrangler@4"
 die() { echo "deploy-hlth: $*" >&2; exit 1; }
 
+(( ${#TITLE} <= 60 )) && [[ "$TITLE" != *[\"\\#\&\|]* ]] || die "HLTH_SITE_TITLE: up to 60 characters, without \" \\ # & |"
 [[ "$HOLD" =~ ^[0-9]+$ ]] && (( HOLD >= 1 && HOLD <= 30 )) || die "HLTH_HR_HOLD_MIN must be 1-30 (minutes)"
 [[ "$NAME" =~ ^[a-z0-9-]+$ ]] || die "HLTH_WORKER_NAME: lowercase letters, digits and - only"
 [[ "$DBNAME" =~ ^[a-z0-9-]+$ ]] || die "HLTH_D1_NAME: lowercase letters, digits and - only"
@@ -59,7 +62,7 @@ cp ../static/index.html dist-hlth/index.html
 
 fill() {   # fill(account, dbid, tz)
   sed -e "s/__NAME__/$NAME/" -e "s/__ACCOUNT__/$1/" -e "s/__DBNAME__/$DBNAME/" -e "s/__DBID__/$2/" \
-      -e "s#__TZ__#$3#" -e "s/__HOLD__/$HOLD/" hlth/wrangler.template.jsonc > hlth/wrangler.jsonc
+      -e "s#__TZ__#$3#" -e "s/__HOLD__/$HOLD/" -e "s#__TITLE__#$TITLE#" hlth/wrangler.template.jsonc > hlth/wrangler.jsonc
 }
 
 if [ "$MODE" = "dev" ]; then

@@ -229,3 +229,18 @@ test("HRV: the night's readings, else the first one of the morning", async () =>
   assert.equal(night([at(wake + 2 * 3600, 61), at(wake + 3 * 3600, 70)]), 61);                    // first morning reading
   assert.equal(night([at(wake + 7 * 3600, 61)]), null);                                           // afternoon: not last night's
 });
+
+test("her page: title from SITE_TITLE, marked as a health site, no strap footer", async () => {
+  const { healthPage } = await import("../src/hlth.js");
+  const html = `<html lang="en"><head><meta name="apple-mobile-web-app-title" content="Vitals"><title>Vitals · WHOOP local</title></head>
+<body><footer><p>Personal tracking tool built on a reverse-engineered strap protocol and the WHOOP API. Not a medical device.</p><p>Vitals · local build</p></footer></body></html>`;
+  const page = healthPage(html, { SITE_TITLE: "Sam · Vitals" });
+  assert.match(page, /<html lang="en" data-site="health">/);
+  assert.match(page, /<title>Sam · Vitals<\/title>/);
+  assert.match(page, /apple-mobile-web-app-title" content="Sam · Vitals"/);
+  assert.match(page, /health-site\.css/);
+  assert.match(page, /health-site\.js/);
+  assert.doesNotMatch(page, /WHOOP|strap/);
+  assert.match(healthPage(html, {}), /<title>Vitals<\/title>/);
+  assert.match(healthPage(html, { SITE_TITLE: '<b>"x"' }), /<title>&lt;b&gt;&quot;x&quot;<\/title>/);
+});

@@ -107,7 +107,8 @@
       // the change against your usual once it is known; until then last night's approximate value
       row("Skin temperature", sk?.dev_c != null ? `${sk.dev_c >= 0 ? "+" : "−"}${fmt(Math.abs(sk.dev_c), 1)}`
         : sk?.temp_c != null ? `≈${fmt(sk.temp_c, 1)}` : "—", "°C",
-        !sk ? "No night recorded" : sk.status === "ok" ? "vs your usual (approximate)"
+        SITE?.kind === "health" && sk?.dev_c == null && sk?.temp_c == null ? "Your band doesn't measure skin temperature"
+        : !sk ? "No night recorded" : sk.status === "ok" ? "vs your usual (approximate)"
         : sk.temp_c != null ? `Approximate · learning your usual, ${sk.nights}\u00a0of\u00a03\u00a0nights`
         : sk.status === "learning" ? `Learning your usual · ${sk.nights}\u00a0of\u00a03\u00a0nights` : "Too little worn time asleep"),
       calRow(V.calories),
