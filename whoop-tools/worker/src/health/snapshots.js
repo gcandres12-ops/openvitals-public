@@ -51,7 +51,7 @@ export function home(x) {
       disturbances: r.disturbances, efficiency: r.sleep_efficiency });
   }
   if (rc.value != null) rc.zone = rc.value >= GOOD ? "good" : rc.value < LOW ? "low" : "fair";
-  if (rc.value != null && rc.inputs?.basis && !rc.inputs.basis.includes("hrv")) rc.basis_note = "without HRV";   // shown under the dial: the band sent none last night
+  if (rc.value != null && rc.inputs?.basis && !rc.inputs.basis.includes("hrv")) rc.basis_note = "without HRV";   // shown under the dial: no HRV in the night or the morning after
   st.ongoing = !!(st.inputs || {}).ongoing;
   for (const d of [sl, rc, st]) { delete d.row; delete d.inputs; }
   const lastNight = [...nights.values()].sort((a, b) => b.date.localeCompare(a.date))[0];

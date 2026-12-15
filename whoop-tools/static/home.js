@@ -102,7 +102,7 @@
       <dd><span class="tile__num">${value}</span>${value !== "—" && unit ? `<small>${unit}</small>` : ""}</dd><p class="tile__sub">${sub || ""}</p></div>`;
     el.innerHTML = [
       row("Resting heart rate", fmt(V.rhr.value), "bpm", vs(V.rhr.value, V.rhr.usual, "bpm")),
-      row(V.hrv.kind === "sdnn" ? `HRV (<abbr title="Standard deviation of beat-to-beat intervals: Apple Health's HRV" translate="no">SDNN</abbr>)` : "HRV", fmt(V.hrv.value), "ms", V.hrv.value == null && V.hrv.kind === "sdnn" ? "No HRV from your band last night" : vs(V.hrv.value, V.hrv.usual, "ms")),
+      row("HRV", fmt(V.hrv.value), "ms", V.hrv.value == null && V.hrv.kind === "sdnn" ? "None yet today: run the Log HRV Shortcut" : vs(V.hrv.value, V.hrv.usual, "ms")),
       row("Respiratory rate", fmt(V.resp_rate.value, 1), "rpm", V.resp_rate.value == null ? V.resp_rate.why : "breaths a minute asleep"),
       // the change against your usual once it is known; until then last night's approximate value
       row("Skin temperature", sk?.dev_c != null ? `${sk.dev_c >= 0 ? "+" : "−"}${fmt(Math.abs(sk.dev_c), 1)}`

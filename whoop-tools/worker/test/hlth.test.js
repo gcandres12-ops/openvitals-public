@@ -216,3 +216,16 @@ test("sparse readings hold up to the hold, then count as a gap", () => {
 });
 
 test.after(() => { if (realNow) Date.now = realNow; });
+
+test("HRV: the night's readings, else the first one of the morning", async () => {
+  const { buildNights } = await import("../src/health/score.js");
+  const day = midnight("2026-12-15", TZ), onset = day - 2 * 3600, wake = day + 7 * 3600;
+  const sleep = [{ start: onset, end: wake, label: "asleep", value: 1 }];
+  const hr = [];
+  for (let t = onset; t < wake; t += 300) hr.push([t, 52, 600]);
+  const at = (t, v) => ({ start: t, end: t, value: v });
+  const night = (hrv) => buildNights({ sleep, hr, hrv, rhr: [], tz: TZ, now: wake + 8 * 3600, hold: 600 })[0].hrv;
+  assert.equal(night([at(onset + 3600, 40), at(onset + 7200, 50), at(wake + 2 * 3600, 90)]), 45);   // night wins
+  assert.equal(night([at(wake + 2 * 3600, 61), at(wake + 3 * 3600, 70)]), 61);                    // first morning reading
+  assert.equal(night([at(wake + 7 * 3600, 61)]), null);                                           // afternoon: not last night's
+});
