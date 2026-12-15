@@ -29,7 +29,7 @@ function readCookie(req, name) {
   if (!m) return null;
   try { return decodeURIComponent(m[1]); } catch { return null; }
 }
-async function authed(req, env) {
+export async function authed(req, env) {
   const v = readCookie(req, COOKIE);
   if (!v || !env.SESSION_SECRET) return false;
   const [exp, sig] = v.split(".");

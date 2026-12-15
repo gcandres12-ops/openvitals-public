@@ -16,6 +16,7 @@
   const dDay = new Intl.DateTimeFormat(undefined, { weekday: "short", day: "numeric", month: "short" });
   const dLong = new Intl.DateTimeFormat(undefined, { weekday: "long", day: "numeric", month: "long" });
   const SPORT = { running: "Run", cycling: "Ride", swimming: "Swim" };
+  let SITE = null;
 
   function dial(id, { frac, value, unit, sub, zone, pending }) {
     const el = document.getElementById(id);
@@ -45,18 +46,19 @@
     });
     dial("dial-recovery", R.value == null
       ? { value: "—", sub: learning(R.why), pending: true }
-      : { frac: R.value / 100, value: fmt(R.value), unit: "%", zone: R.zone, sub: R.zone === "good" ? "Ready to push" : R.zone === "low" ? "Take it easy" : "Train with care" });
+      : { frac: R.value / 100, value: fmt(R.value), unit: "%", zone: R.zone, sub: (R.zone === "good" ? "Ready to push" : R.zone === "low" ? "Take it easy" : "Train with care") + (R.basis_note ? ` · ${R.basis_note}` : "") });
     dial("dial-strain", T.value == null ? { value: "—", sub: T.why || "No heart rate yet today" } : {
       frac: T.value / 21, value: fmt(T.value, 1), unit: "", zone: "strain",
       sub: T.ongoing ? "So far today, of 21" : "Day total, of 21",
     });
-    $("#home-dial-note").textContent = "Scores are estimated on this Mac from your strap's raw heart rate, not by WHOOP.";
+    SITE = h.site || null;   // set by an Apple Health-fed site (worker/src/hlth.js); absent on the Mac's
+    $("#home-dial-note").textContent = SITE?.note || "Scores are estimated on this Mac from your strap's raw heart rate, not by WHOOP.";
 
     // Hours slept: the asleep time against what you needed
     $("#md-sleep").textContent = sleptOk && S.asleep_ms ? hm(S.asleep_ms) : "—";
     $("#md-sleep-sub").textContent = sleptOk && S.asleep_ms
       ? `of ${hm(S.need_ms)} needed${S.start ? ` · ${tShort.format(new Date(S.start))}–${tShort.format(new Date(S.end))}` : ""}`
-      : "Wear the strap to bed and last night shows here.";
+      : SITE?.kind === "health" ? "Wear the band to bed; the night shows here after the morning Shortcut runs." : "Wear the strap to bed and last night shows here.";
 
     // Today's workouts, each with the strain it built up
     const acts = h.today_workouts || [];
@@ -100,7 +102,7 @@
       <dd><span class="tile__num">${value}</span>${value !== "—" && unit ? `<small>${unit}</small>` : ""}</dd><p class="tile__sub">${sub || ""}</p></div>`;
     el.innerHTML = [
       row("Resting heart rate", fmt(V.rhr.value), "bpm", vs(V.rhr.value, V.rhr.usual, "bpm")),
-      row("HRV", fmt(V.hrv.value), "ms", vs(V.hrv.value, V.hrv.usual, "ms")),
+      row(V.hrv.kind === "sdnn" ? `HRV (<abbr title="Standard deviation of beat-to-beat intervals: Apple Health's HRV" translate="no">SDNN</abbr>)` : "HRV", fmt(V.hrv.value), "ms", V.hrv.value == null && V.hrv.kind === "sdnn" ? "No HRV from your band last night" : vs(V.hrv.value, V.hrv.usual, "ms")),
       row("Respiratory rate", fmt(V.resp_rate.value, 1), "rpm", V.resp_rate.value == null ? V.resp_rate.why : "breaths a minute asleep"),
       // the change against your usual once it is known; until then last night's approximate value
       row("Skin temperature", sk?.dev_c != null ? `${sk.dev_c >= 0 ? "+" : "−"}${fmt(Math.abs(sk.dev_c), 1)}`
@@ -174,11 +176,11 @@
       bodyDlg.setAttribute("aria-labelledby", "bd-h");
       bodyDlg.innerHTML = `<form method="dialog" class="bd__form" novalidate>
           <h2 id="bd-h" class="bd__title">Your body data</h2>
-          <p class="bd__lead">Calories and body age need these. They stay on this Mac; the phone site only gets what is worked out from them.</p>
+          <p class="bd__lead">${SITE?.kind === "health" ? "Calories and body age need these. They are kept in this site's own database." : "Calories and body age need these. They stay on this Mac; the phone site only gets what is worked out from them."}</p>
           <label class="bd__f"><span>Sex</span><select name="sex" required><option value="">Choose</option><option value="male">Male</option><option value="female">Female</option></select></label>
-          <label class="bd__f"><span>Weight</span><span class="bd__in"><input name="weight_kg" type="number" inputmode="decimal" min="25" max="300" step="0.1" required><em>kg</em></span></label>
-          <label class="bd__f"><span>Height</span><span class="bd__in"><input name="height_cm" type="number" inputmode="numeric" min="100" max="250" step="1" required><em>cm</em></span></label>
-          <label class="bd__f"><span>Year of birth</span><input name="birth_year" type="number" inputmode="numeric" min="1900" max="${new Date().getFullYear() - 10}" step="1" required></label>
+          <label class="bd__f"><span>Weight</span><span class="bd__in"><input name="weight_kg" type="number" inputmode="decimal" autocomplete="off" min="25" max="300" step="0.1" required><em>kg</em></span></label>
+          <label class="bd__f"><span>Height</span><span class="bd__in"><input name="height_cm" type="number" inputmode="numeric" autocomplete="off" min="100" max="250" step="1" required><em>cm</em></span></label>
+          <label class="bd__f"><span>Year of birth</span><input name="birth_year" type="number" inputmode="numeric" autocomplete="bday-year" min="1900" max="${new Date().getFullYear() - 10}" step="1" required></label>
           <p class="bd__err" role="alert" hidden></p>
           <div class="bd__actions"><button type="button" class="btn" value="cancel">Cancel</button><button type="submit" class="btn btn--primary">Save</button></div>
         </form>`;

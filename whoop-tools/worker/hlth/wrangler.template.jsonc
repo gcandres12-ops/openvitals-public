@@ -1,0 +1,15 @@
+// deploy-hlth.sh fills this in from HLTH_* environment variables and writes wrangler.jsonc next to
+// it (gitignored). Paths are relative to this folder. A separate Cloudflare account, Worker and
+// D1 database from your own site: the script refuses to run against those.
+{
+  "name": "__NAME__",
+  "main": "../src/hlth.js",
+  "account_id": "__ACCOUNT__",
+  "compatibility_date": "2026-10-01",
+  "assets": { "directory": "../dist-hlth", "binding": "ASSETS", "run_worker_first": true },
+  "d1_databases": [{ "binding": "DB", "database_name": "__DBNAME__", "database_id": "__DBID__" }],
+  // reruns the scores every hour, so today's strain and the date move on without new data
+  "triggers": { "crons": ["17 * * * *"] },
+  "vars": { "TZ": "__TZ__", "HR_HOLD_MIN": "__HOLD__" },
+  "observability": { "enabled": true }
+}

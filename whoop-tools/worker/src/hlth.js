@@ -1,0 +1,102 @@
+// Vitals for an Apple Health tracker (the HLTH Band 1.0 and the like): the same phone site as
+// index.js, fed by an iOS Shortcut instead of a Mac. The Shortcut POSTs Health samples to
+// /api/ingest with a bearer token (INGEST_TOKEN); the Worker stores them and works the scores
+// out itself (health/score.js), then writes the same tables and snapshots the Mac's
+// cloud_sync.py would. A cron reruns the scores so "today" moves on without new data.
+//
+// Secrets: SESSION_SECRET, DASH_PASSWORD (as index.js), INGEST_TOKEN.  Vars: TZ (IANA zone of
+// the person, e.g. "Europe/Madrid"), HR_HOLD_MIN (minutes one heart-rate reading stands for, 10).
+
+import app, { authed } from "./index.js";
+import { normalise, store } from "./health/ingest.js";
+import { BODY_FIELDS, cleanBody } from "./health/model.js";
+import { rescore, ensureSchema } from "./health/score.js";
+
+const MAX_BODY = 8 * 1024 * 1024;
+const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+const enc = new TextEncoder();
+const slow = () => new Promise((r) => setTimeout(r, 600));
+
+async function digest(s) {
+  return new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(s)));
+}
+/** Constant-time check of "Authorization: Bearer <INGEST_TOKEN>". */
+export async function tokenOk(req, env) {
+  const want = env.INGEST_TOKEN;
+  if (!want || want.length < 24) return false;
+  const m = /^Bearer\s+(.+)$/i.exec(req.headers.get("authorization") || "");
+  if (!m) return false;
+  const [a, b] = await Promise.all([digest(m[1].trim()), digest(want)]);
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a[i] ^ b[i];
+  return d === 0;
+}
+
+async function ingest(req, env) {
+  if (req.method !== "POST") return json({ error: "POST a JSON batch" }, 405);
+  if (!env.INGEST_TOKEN) return json({ error: "INGEST_TOKEN isn't set on this Worker. Run deploy-hlth.sh, or set it with: npx wrangler secret put INGEST_TOKEN --config hlth/wrangler.jsonc" }, 500);
+  if (!(await tokenOk(req, env))) { await slow(); return json({ error: "The token didn't match. In the Shortcut, set the Authorization header to Bearer followed by a space and this site's INGEST_TOKEN." }, 401); }
+  if (Number(req.headers.get("content-length") || 0) > MAX_BODY) return json({ error: "batch too large: send fewer days" }, 413);
+  const text = await req.text();
+  if (text.length > MAX_BODY) return json({ error: "batch too large: send fewer days" }, 413);
+  let n;
+  try { n = normalise(JSON.parse(text)); } catch (e) { return json({ error: `Couldn't read the batch (${e.message}). In the Shortcut, set Get Contents of URL's Request Body to the Dictionary, sent as JSON.` }, 400); }
+  const stored = await store(env.DB, n);
+  const scored = await rescore(env);
+  return json({ ok: true, stored: stored.counts, span: stored.span, scored });
+}
+
+async function body(req, env) {
+  if (req.headers.get("x-vitals") !== "1") return json({ error: "missing header" }, 403);
+  let b;
+  try { b = await req.json(); } catch { return json({ error: "expected JSON" }, 400); }
+  const rows = [];
+  try { for (const k of BODY_FIELDS) rows.push([k, cleanBody(k, b[k])]); } catch (e) { return json({ error: e.message }, 400); }
+  await ensureSchema(env.DB);
+  await env.DB.batch(rows.map(([k, v]) => env.DB.prepare("INSERT OR REPLACE INTO api_profile (key, value) VALUES (?, ?)").bind(k, v)));
+  await rescore(env);
+  return json({ ok: true });
+}
+
+// The app's resync button: there's no Mac to ask. It reruns the scores on what the phone sent.
+async function sync(req, env) {
+  const last = await env.DB.prepare("SELECT ts, counts FROM hk_ingest ORDER BY ts DESC LIMIT 1").first().catch(() => null);
+  // in her own time zone (vars TZ), the way the rest of her site counts days
+  const when = last ? new Intl.DateTimeFormat("en-GB", { timeZone: env.TZ || "UTC", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(last.ts * 1000)) : null;
+  const said = when ? `Last data from the iPhone: ${when}.` : "No data from the iPhone yet. Run the Shortcut on the iPhone.";
+  if (req.method === "POST") {
+    if (req.headers.get("x-vitals") !== "1") return json({ error: "missing header" }, 403);
+    await rescore(env);
+    return json({ running: false, ok: true, cloud: true, log: ["Scores worked out again from the data already sent.", said], finished: Date.now() / 1000 });
+  }
+  return json({ running: false, ok: last ? true : null, cloud: true, log: [said], finished: last ? last.ts : null });
+}
+
+export default {
+  async fetch(req, env, ctx) {
+    const url = new URL(req.url);
+    const path = url.pathname;
+    if (path === "/api/ingest") return ingest(req, env);
+    if (path === "/api/body" || path === "/api/sync") {
+      if (!(await authed(req, env))) return json({ error: "sign in" }, 401);
+      if (path === "/api/body") return req.method === "POST" ? body(req, env) : json({ error: "POST" }, 405);
+      return sync(req, env);
+    }
+    let res = await app.fetch(req, env, ctx);
+    // wrangler dev on http://localhost: a browser drops a Secure cookie there, so sign-in would loop.
+    // Only for localhost over plain http; a deployed site is always https and keeps Secure.
+    const cookie = res.headers.get("set-cookie");
+    if (cookie && url.protocol === "http:" && ["localhost", "127.0.0.1"].includes(url.hostname)) {
+      res = new Response(res.body, res);
+      res.headers.set("set-cookie", cookie.replace(/;\s*Secure/i, ""));
+    }
+    if (path === "/login" && (res.headers.get("content-type") || "").startsWith("text/html")) {
+      const page = (await res.text()).replace("synced from your strap.", "from your band, through Apple Health.");
+      return new Response(page, { status: res.status, headers: res.headers });
+    }
+    return res;
+  },
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(rescore(env).catch((e) => console.log("rescore failed:", e.message)));
+  },
+};
