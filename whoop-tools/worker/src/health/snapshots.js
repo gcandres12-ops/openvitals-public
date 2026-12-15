@@ -81,12 +81,53 @@ export function home(x) {
 const ZONES = [[0.8, "easing", "Easing off"], [1.3, "steady", "Steady"], [1.5, "building", "Building fast"], [Infinity, "spike", "Spike"]];
 const addDays = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
 const r1 = (v) => pyRound(v, 1);
+const FORM = [[-30, "risk", "High risk"], [-10, "optimal", "Building"], [5, "neutral", "Neutral"],
+  [25, "fresh", "Fresh"], [Infinity, "transition", "Losing fitness"]];
+const GROUPS = ["running", "cycling", "swimming", "gym", "other"];
+const CTL_DAYS = 42, ATL_DAYS = 7;
+
+export function sportGroup(sport) {
+  const s = (sport || "").toLowerCase();
+  if (s.includes("run")) return "running";
+  if (s.includes("ride") || s.includes("cycl") || s.includes("bik")) return "cycling";
+  if (s.includes("swim")) return "swimming";
+  if (["strength", "weight", "gym", "crossfit"].some((k) => s.includes(k))) return "gym";
+  return "other";
+}
+
+/** Fitness, fatigue and form by day, from the first workout to today (training.pmc). */
+export function pmc(rows, today) {
+  if (!rows.length) return [];
+  const daily = {};
+  for (const r of rows) daily[r.day] = (daily[r.day] || 0) + r.load;
+  let d = Object.keys(daily).sort()[0], ctl = 0, atl = 0;
+  const out = [];
+  while (d <= today) {
+    const form = ctl - atl;                    // yesterday's values
+    const load = daily[d] || 0;
+    ctl += (load - ctl) / CTL_DAYS;
+    atl += (load - atl) / ATL_DAYS;
+    out.push({ day: d, load: r1(load), fitness: r1(ctl), fatigue: r1(atl), form: r1(form) });
+    d = addDays(d, 1);
+  }
+  return out;
+}
+
+function groupTotals(rs) {
+  const out = Object.fromEntries(GROUPS.map((g) => [g, { load: 0, km: 0, hours: 0, n: 0 }]));
+  for (const r of rs) {
+    const s = out[r.group];
+    s.load += r.load; s.km += (r.distance_m || 0) / 1000; s.hours += r.mins / 60; s.n += 1;
+  }
+  return Object.fromEntries(Object.entries(out).map(([g, v]) => [g, Object.fromEntries(Object.entries(v).map(([k, x]) => [k, r1(x)]))]));
+}
 
 /** workouts: api_workout rows {start, end, sport_name, suffer_score, distance_m, raw, source}. */
 export function training(workouts, today, weeks = 12) {
   const rows = workouts.filter((w) => w.start).map((w) => ({ ...w })).sort((a, b) => a.start.localeCompare(b.start));
   if (!rows.length) return null;
   for (const r of rows) {
+    r.group = sportGroup(r.sport_name);
     r.day = r.start.slice(0, 10);
     let mv = null;
     try { mv = JSON.parse(r.raw || "{}").moving_time; } catch { /* ignore */ }
@@ -95,10 +136,14 @@ export function training(workouts, today, weeks = 12) {
   const perMin = {};
   for (const r of rows) if (r.suffer_score != null && r.mins > 5) (perMin[r.sport_name] ||= []).push(r.suffer_score / r.mins);
   const rate = Object.fromEntries(Object.entries(perMin).filter(([, v]) => v.length >= 3).map(([k, v]) => [k, median(v)]));
+  // a sport with no effort of its own borrows the median of all sports
+  const every = Object.values(perMin).flat();
+  const rateAll = every.length >= 3 ? median(every) : null;
   let estimated = 0;
   for (const r of rows) {
     if (r.suffer_score != null) r.load = Number(r.suffer_score);
     else if (rate[r.sport_name] != null && r.mins > 0) { r.load = rate[r.sport_name] * r.mins; estimated++; }
+    else if (rateAll != null && r.mins > 0) { r.load = rateAll * r.mins; estimated++; }
     else r.load = 0.0;
   }
   const window = (days) => { const lo = addDays(today, -(days - 1)); return rows.filter((r) => lo <= r.day && r.day <= today); };
@@ -118,7 +163,8 @@ export function training(workouts, today, weeks = 12) {
       s.load += r.load; s.km += (r.distance_m || 0) / 1000; s.hours += r.mins / 60; s.n += 1;
     }
     wk.push({ week: a, load: r1(sumL(rs)), hours: r1(rs.reduce((x, r) => x + r.mins, 0) / 60),
-      sports: Object.fromEntries(Object.entries(by).map(([k, v]) => [k, Object.fromEntries(Object.entries(v).map(([kk, vv]) => [kk, r1(vv)]))])) });
+      sports: Object.fromEntries(Object.entries(by).map(([k, v]) => [k, Object.fromEntries(Object.entries(v).map(([kk, vv]) => [kk, r1(vv)]))])),
+      groups: groupTotals(rs) });
   }
   const thisWeek = rows.filter((r) => monday <= r.day && r.day <= today);
   const sport7 = {};
@@ -127,7 +173,15 @@ export function training(workouts, today, weeks = 12) {
     s.km += (r.distance_m || 0) / 1000; s.hours += r.mins / 60; s.n += 1;
   }
   const last = rows.at(-1);
+  const curve = pmc(rows, today);
+  const now = curve.at(-1) || null, weekAgo = curve.length >= 8 ? curve.at(-8) : null;
+  const fz = now ? FORM.find((z) => now.form < z[0]) : null;
   return {
+    fitness: now && now.fitness, fatigue: now && now.fatigue, form: now && now.form,
+    fitness_7d: now && weekAgo ? r1(now.fitness - weekAgo.fitness) : null,
+    form_zone: fz ? fz[1] : null, form_label: fz ? fz[2] : "Not enough data",
+    pmc: curve.slice(-90),
+    week_groups: groupTotals(thisWeek),
     today, acute: r1(acute), chronic: r1(chronic), ratio: ratio != null ? pyRound(ratio, 2) : null,
     zone: zone ? zone[1] : null, zone_label: zone ? zone[2] : "Not enough data",
     week_start: monday, week_load: r1(sumL(thisWeek)),
