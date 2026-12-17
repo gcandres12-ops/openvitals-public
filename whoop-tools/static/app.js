@@ -1567,3 +1567,22 @@
   load();
   setInterval(() => { if (!document.hidden) load(); }, 60_000);
 })();
+
+/* Phone tab bar: slides away while you scroll down, comes back when you scroll up,
+   reach the top or bottom, or change page. */
+(() => {
+  const bar = document.querySelector(".tabbar");
+  if (!bar) return;
+  let last = scrollY, hidden = false;
+  const set = (h) => { if (h !== hidden) { hidden = h; bar.classList.toggle("tabbar--away", h); } };
+  addEventListener("scroll", () => {
+    const y = scrollY, d = y - last;
+    const atEnd = innerHeight + y >= document.documentElement.scrollHeight - 4;
+    if (y < 60 || atEnd) set(false);
+    else if (d > 6) set(true);
+    else if (d < -6) set(false);
+    if (Math.abs(d) > 6) last = y;
+  }, { passive: true });
+  addEventListener("hashchange", () => { set(false); last = scrollY; });
+  bar.addEventListener("focusin", () => set(false));
+})();
